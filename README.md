@@ -35,7 +35,8 @@ Em desenvolvimento ativo.
 - [x] Baixa de estoque automática ao confirmar venda
 - [x] Alerta de estoque baixo com detalhes das variantes afetadas
 - [x] Interface minimalista responsiva com Tailwind CSS
-- [ ] Fluxo de cadastro completo (negócio + usuário na mesma tela)
+- [x] Rotas da API protegidas por login e isoladas por negócio
+- [x] Acesso criado pelo administrador (`npm run criar-usuario`), sem cadastro público
 - [ ] Gestão financeira
 - [ ] Multi-negócio
 
@@ -54,7 +55,19 @@ NEXTAUTH_URL=http://localhost:3000
 
 Rode as migrações e inicie o servidor:
 npx prisma migrate dev
+npm run criar-usuario
 npm run dev
+```
+
+## Deploy (Vercel)
+
+1. Crie um banco Postgres na nuvem (ex.: Neon, pelo painel da Vercel em Storage).
+2. Importe o repositório na Vercel e configure as variáveis de ambiente:
+   `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`) e `NEXTAUTH_URL` (a URL do app).
+3. Aplique as migrações e crie o primeiro acesso, apontando para o banco de produção:
+```
+DATABASE_URL="<url do banco de produção>" npx prisma migrate deploy
+DATABASE_URL="<url do banco de produção>" npm run criar-usuario
 ```
 
 ## Estrutura
