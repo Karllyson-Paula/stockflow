@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint","vercel-build": "chmod +x node_modules/.bin/next && next build"
-
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "vercel-build": "chmod +x node_modules/.bin/next && prisma generate && next build",
+    "criar-usuario": "node scripts/criar-usuario.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
