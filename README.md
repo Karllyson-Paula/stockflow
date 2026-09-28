@@ -33,6 +33,7 @@ Em desenvolvimento ativo.
 - [x] Editar produto e variantes
 - [x] Carrinho de saída — registrar vendas com múltiplos itens de uma vez
 - [x] Baixa de estoque automática ao confirmar venda
+- [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
 - [x] Alerta de estoque baixo com detalhes das variantes afetadas
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio

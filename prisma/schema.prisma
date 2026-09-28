@@ -14,6 +14,7 @@ model Negocio {
   alertaMin Int       @default(5)
   produtos  Produto[]
   usuarios  Usuario[]
+  vendas    Venda[]
   criadoEm  DateTime  @default(now())
 }
 
@@ -40,6 +41,7 @@ model Variante {
   genero    String?
   produto   Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
   produtoId Int
+  itensVendidos ItemVenda[]
   criadoEm  DateTime @default(now())
 }
 
@@ -52,4 +54,28 @@ model Usuario {
   negocio   Negocio @relation(fields: [negocioId], references: [id])
   negocioId Int
   criadoEm  DateTime @default(now())
+}
+
+model Venda {
+  id        Int         @id @default(autoincrement())
+  total     Float
+  negocio   Negocio     @relation(fields: [negocioId], references: [id])
+  negocioId Int
+  itens     ItemVenda[]
+  criadoEm  DateTime    @default(now())
+
+  @@index([negocioId, criadoEm])
+}
+
+// descricao e precoUnitario são uma cópia do momento da venda:
+// o histórico não muda se o produto for editado ou apagado depois
+model ItemVenda {
+  id            Int       @id @default(autoincrement())
+  venda         Venda     @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+  vendaId       Int
+  variante      Variante? @relation(fields: [varianteId], references: [id], onDelete: SetNull)
+  varianteId    Int?
+  descricao     String
+  quantidade    Int
+  precoUnitario Float
 }
