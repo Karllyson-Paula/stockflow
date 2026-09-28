@@ -53,12 +53,12 @@ export default function ListaProdutos({ produtos }) {
     }
 
     return (
-  <div className="px-4 py-4">
+  <div className="py-4">
     <div className="flex justify-between items-center mb-4">
-      <span className="text-sm text-gray-500"> {listaProdutos.length} produtos </span>
+      <span className="text-base text-gray-600">{listaProdutos.length} produtos</span>
       <button 
       onClick={() => setCarrinhoAberto(true)}
-      className="text-sm border border-gray-200 rounded px-3 py-1.5 text-gray-600 hover:border-gray-400"
+      className="text-base bg-gray-900 text-white rounded-lg px-4 py-2 hover:bg-gray-700"
       >
         Registrar venda
       </button>
@@ -72,17 +72,17 @@ export default function ListaProdutos({ produtos }) {
         />
       )}
 
-    <div className="flex gap-2 mb-4">
+    <div className="flex flex-wrap gap-2 mb-4">
       <input
         placeholder="Pesquisar..."
         value={busca}
         onChange={e => setBusca(e.target.value)}
-        className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded bg-transparent text-gray-800 placeholder-gray-400 focus:outline-none focus:border-gray-400"
+        className="flex-1 min-w-40 text-base px-3 py-2 border border-gray-300 rounded-lg bg-transparent text-gray-800 placeholder-gray-500 focus:outline-none focus:border-gray-500"
       />
       <select
         value={categoria}
         onChange={e => setCategoria(e.target.value)}
-        className="text-sm px-3 py-2 border border-gray-200 rounded bg-transparent text-gray-600 focus:outline-none focus:border-gray-400"
+        className="text-base px-3 py-2 border border-gray-300 rounded-lg bg-transparent text-gray-700 focus:outline-none focus:border-gray-500"
       >
         <option value="">Todas as categorias</option>
         {categorias.map(cat => (
@@ -92,38 +92,45 @@ export default function ListaProdutos({ produtos }) {
     </div>
 
     {produtosFiltrados.map(produto => (
-      <div key={produto.id} className="border-b border-gray-100 py-3">
-        <div className="flex items-baseline justify-between mb-2">
+      <div key={produto.id} className="border-b border-gray-200 py-4">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <div>
-            <span className="text-sm font-medium text-gray-900">{produto.nome}</span>
-            <span className="text-xs text-gray-400 ml-2">{produto.categoria}</span>
+            <span className="text-lg font-medium text-gray-900">{produto.nome}</span>
+            <span className="text-sm text-gray-500 ml-2">{produto.categoria}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => deleter(produto.id)}
-            className="text-xs text-gray-400 hover:text-red-400"
-          >
-            Deletar
-          </button>
-          <Link href={`/dashboard/produtos/${produto.id}`}
-            className="text-xs text-gray-400 hover:text-gray-600"
-          >
-            Editar
-          </Link>
+          <div className="flex gap-2 flex-shrink-0">
+            <Link href={`/dashboard/produtos/${produto.id}`}
+              className="text-sm text-gray-700 border border-gray-300 rounded-lg px-3 py-1.5 hover:bg-gray-100"
+            >
+              Editar
+            </Link>
+            <button
+              type="button"
+              onClick={() => deleter(produto.id)}
+              className="text-sm text-gray-700 border border-gray-300 rounded-lg px-3 py-1.5 hover:bg-red-50 hover:text-red-600 hover:border-red-300"
+            >
+              Apagar
+            </button>
+          </div>
         </div>
 
-        {produto.variantes.map((variante, i) => (
-          <div key={i} className="flex items-center gap-2 py-1 text-xs text-gray-500">
-            <div className="w-1 h-1 rounded-full bg-gray-300 flex-shrink-0" />
+        {produto.variantes.map(variante => (
+          <div key={variante.id} className="flex items-center gap-3 py-1.5 text-base text-gray-700">
             <span className="flex-1">
-              {variante.tamanho} · {variante.cor} · {variante.genero}
+              {[variante.tamanho, variante.cor, variante.genero].filter(Boolean).join(' · ')}
             </span>
-            <span className="text-gray-400">{variante.quantidade} un.</span>
-            <span className="font-medium text-gray-700">R$ {variante.precoVenda}</span>
+            <span className="text-gray-600">{variante.quantidade} un.</span>
+            <span className="font-medium text-gray-900 w-24 text-right">
+              {variante.precoVenda != null
+                ? variante.precoVenda.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+                : 'sem preço'}
+            </span>
             <button
               type="button"
               onClick={() => deletarVariante(produto.id, variante.id)}
-              className="text-gray-300 hover:text-red-400 ml-1"
+              aria-label="Apagar variante"
+              title="Apagar variante"
+              className="text-lg px-2 py-1 rounded-lg hover:bg-red-50"
             >
               🗑️
             </button>

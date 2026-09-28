@@ -22,15 +22,15 @@ export default async function Dashboard() {
         p.variantes.filter(v => v.quantidade <= negocio.alertaMin)
     )
         return (
-            <div className="max-w-2x1 mx-auto px-4 py-6">
+            <div className="max-w-2xl mx-auto px-4 py-6">
                 {variantesEstoqueBaixo.length > 0 && (
-                        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-700">
-                            <p className="font medium mb-1"> ⚠️ {variantesEstoqueBaixo.length} Produto(s) com estoque abaixo de {negocio.alertaMin} unidades: </p>
+                        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-base text-yellow-800">
+                            <p className="font-medium mb-1"> ⚠️ {variantesEstoqueBaixo.length} Produto(s) com estoque abaixo de {negocio.alertaMin} unidades: </p>
                             {produtos.flatMap(p => 
                                 p.variantes
                                     .filter(v => v.quantidade <= negocio.alertaMin)
                                     .map(v => (
-                                        <p key={v.id} className="text-xs">
+                                        <p key={v.id} className="text-sm">
                                             • {p.nome} - {v.tamanho} . {v.cor} . Qtd: {v.quantidade}
                                         </p>
                                     ))
@@ -38,18 +38,18 @@ export default async function Dashboard() {
                         </div>
                     )}
                 <div className="flex items-baseline justify-between mb-6">
-                    <h1 className="text-lg font-medium text-gray-900">
+                    <h1 className="text-xl font-medium text-gray-900">
                         Olá, {session.user.name}
                     </h1>
                     <Link href="/dashboard/produtos/novo"
-                    className="text-sm text-gray-500 border border-gray-200 rounded px-3 py-1.5 hover:border-gray-400"
+                    className="text-base text-gray-700 border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100"
                     >
                         + Novo produto
                     </Link>
                 </div>
 
                 {produtos.length === 0 ? (
-                    <p className="text-sm text-gray-400">Nenhum produto cadastrado</p>
+                    <p className="text-base text-gray-500">Nenhum produto cadastrado</p>
                 ) : (
                     <ListaProdutos produtos={produtos} />
                 )}
