@@ -64,7 +64,7 @@ npm run dev
 1. Crie um banco Postgres na nuvem (ex.: Neon, pelo painel da Vercel em Storage).
 2. Importe o repositório na Vercel e configure as variáveis de ambiente:
    `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`) e `NEXTAUTH_URL` (a URL do app).
-3. Aplique as migrações e crie o primeiro acesso, apontando para o banco de produção:
+3. Aplique as migrações e crie o primeiro acesso com `npm run preparar-producao` (pede a URL do banco), ou manualmente:
 ```
 DATABASE_URL="<url do banco de produção>" npx prisma migrate deploy
 DATABASE_URL="<url do banco de produção>" npm run criar-usuario
