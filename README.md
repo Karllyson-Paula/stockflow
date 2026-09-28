@@ -36,7 +36,7 @@ Em desenvolvimento ativo.
 - [x] Alerta de estoque baixo com detalhes das variantes afetadas
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio
-- [x] Acesso criado pelo administrador (`npm run criar-usuario`), sem cadastro público
+- [x] Sem cadastro público: primeiro acesso pelo site (`/primeiro-acesso`), demais via `npm run criar-usuario`
 - [ ] Gestão financeira
 - [ ] Multi-negócio
 
@@ -64,11 +64,8 @@ npm run dev
 1. Crie um banco Postgres na nuvem (ex.: Neon, pelo painel da Vercel em Storage).
 2. Importe o repositório na Vercel e configure as variáveis de ambiente:
    `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`) e `NEXTAUTH_URL` (a URL do app).
-3. Aplique as migrações e crie o primeiro acesso com `npm run preparar-producao` (pede a URL do banco), ou manualmente:
-```
-DATABASE_URL="<url do banco de produção>" npx prisma migrate deploy
-DATABASE_URL="<url do banco de produção>" npm run criar-usuario
-```
+3. Faça o deploy: as migrações rodam automaticamente no build (`vercel-build`).
+4. Abra `/primeiro-acesso` no site e crie a loja e o primeiro usuário. A página só funciona enquanto não há nenhum usuário; os próximos são criados com `npm run criar-usuario` (ou `npm run preparar-producao`, que pede a URL do banco).
 
 ## Estrutura
 

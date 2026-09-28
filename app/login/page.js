@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 
 export default function Login() {
@@ -11,6 +12,15 @@ export default function Login() {
     const [senha, setSenha] = useState('')
     const [erro, setErro] = useState('')
     const [loading, setLoading] = useState(false)
+    const [primeiroAcesso, setPrimeiroAcesso] = useState(false)
+
+    // sistema recém-instalado (sem usuários): oferece a configuração inicial
+    useEffect(() => {
+        fetch('/api/primeiro-acesso')
+            .then(r => r.json())
+            .then(d => setPrimeiroAcesso(d.disponivel))
+            .catch(() => {})
+    }, [])
 
     const handleLogin = async (e) => {
         e.preventDefault()
@@ -61,6 +71,11 @@ export default function Login() {
                         {loading ? 'Aguarde...' : 'Entrar'}
                     </button>
                 </form>
+                {primeiroAcesso && (
+                    <p className="text-sm text-gray-500 mt-4">
+                        Primeira vez aqui? <Link href="/primeiro-acesso" className="underline">Criar o acesso da loja</Link>
+                    </p>
+                )}
             </div>
         </div>
     )
