@@ -9,7 +9,7 @@ export async function GET() {
 
     const produtos = await prisma.produto.findMany({
         where: { negocioId },
-        include: { variantes: true },
+        include: { variantes: { orderBy: { id: 'asc' } } },
         orderBy: { criadoEm: 'desc' }
     })
 
@@ -78,7 +78,7 @@ export async function POST(request) {
                     create: variantesConvertidas
                 }
             },
-            include: { variantes: true }
+            include: { variantes: { orderBy: { id: 'asc' } } }
         })
         return NextResponse.json(produto, { status: 201 })
     }

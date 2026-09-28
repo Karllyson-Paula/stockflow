@@ -9,7 +9,7 @@ export default async function Dashboard() {
 
     const produtos = await prisma.produto.findMany({
         where: { negocioId: session.user.negocioId },
-        include: { variantes: true },
+        include: { variantes: { orderBy: { id: 'asc' } } },
         orderBy: { nome: 'asc' }
         
     })

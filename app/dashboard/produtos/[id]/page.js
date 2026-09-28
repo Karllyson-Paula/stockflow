@@ -9,7 +9,7 @@ export default async function EditarProduto({ params }) {
 
     const produto = await prisma.produto.findFirst({
         where: { id: Number(id), negocioId: session.user.negocioId },
-        include: { variantes: true }
+        include: { variantes: { orderBy: { id: 'asc' } } }
     })
     
     if (!produto) {

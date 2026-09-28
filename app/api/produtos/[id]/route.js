@@ -6,7 +6,7 @@ import { negocioDaSessao, naoAutorizado } from '@/lib/auth'
 async function buscarProduto(id, negocioId) {
     return prisma.produto.findFirst({
         where: { id: Number(id), negocioId },
-        include: { variantes: true }
+        include: { variantes: { orderBy: { id: 'asc' } } }
     })
 }
 
