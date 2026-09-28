@@ -5,9 +5,10 @@ import FormEditarProduto from '@/components/FormEditarProduto'
 
 export default async function EditarProduto({ params }) {
     const { id } = await params
+    const session = await getServerSession(authOptions)
 
-    const produto = await prisma.produto.findUnique({
-        where: { id: Number(id) },
+    const produto = await prisma.produto.findFirst({
+        where: { id: Number(id), negocioId: session.user.negocioId },
         include: { variantes: true }
     })
     

@@ -20,9 +20,10 @@ export default function ListaProdutos({ produtos }) {
         const confirmado = confirm('Deseja apagar esse produto e todas as suas variantes?')
         if (!confirmado) return 
 
-        await fetch(`/api/produtos/${id}`, {
+        const res = await fetch(`/api/produtos/${id}`, {
             method: 'DELETE'
         })
+        if (!res.ok) return alert('Erro ao apagar produto')
         setListaProdutos(listaProdutos.filter(p => p.id !== id))
     }
 
@@ -30,9 +31,10 @@ export default function ListaProdutos({ produtos }) {
         const confirmado = confirm('Deseja apagar a variante desse produto?')
         if (!confirmado) return
 
-        await fetch(`/api/produtos/${produtoId}/variantes/${varianteId}`, {
+        const res = await fetch(`/api/produtos/${produtoId}/variantes/${varianteId}`, {
             method: 'DELETE'
         })
+        if (!res.ok) return alert('Erro ao apagar variante')
 
         setListaProdutos(listaProdutos.map(p => 
             p.id === produtoId

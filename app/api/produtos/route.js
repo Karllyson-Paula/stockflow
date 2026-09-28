@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { negocioDaSessao, naoAutorizado } from '@/lib/auth'
 
 // GET api/produtos
-export async function GET(request) {
-    const { searchParams } = new URL(request.url)
-    const negocioId = searchParams.get('negocioId')
+export async function GET() {
+    const negocioId = await negocioDaSessao()
+    if (!negocioId) return naoAutorizado()
 
     const produtos = await prisma.produto.findMany({
-        where: negocioId ? { negocioId: Number(negocioId) } : {},
+        where: { negocioId },
         include: { variantes: true },
         orderBy: { criadoEm: 'desc' }
     })
@@ -17,8 +18,11 @@ export async function GET(request) {
 
 // POST api/produtos
 export async function POST(request) {
+    const negocioId = await negocioDaSessao()
+    if (!negocioId) return naoAutorizado()
+
     const dados = await request.json()
-    const { nome, categoria, marca, negocioId, variantes } = dados
+    const { nome, categoria, marca, variantes = [] } = dados
 
     const variantesConvertidas = variantes.map(v => ({
         ...v,
@@ -31,7 +35,7 @@ export async function POST(request) {
         where: {
             nome,
             categoria,
-            negocioId: Number(negocioId)
+            negocioId
         }
     })
 
@@ -69,9 +73,9 @@ export async function POST(request) {
                 nome,
                 categoria,
                 marca,
-                negocioId: Number(negocioId),
+                negocioId,
                 variantes: {
-                    create: variantesConvertidas || []
+                    create: variantesConvertidas
                 }
             },
             include: { variantes: true }

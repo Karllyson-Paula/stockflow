@@ -36,6 +36,9 @@ export default function CarrinhoSaida({ produtos, onFechar, onConfirmar }) {
 
             if (res.ok) {
                 onConfirmar()
+            } else {
+                const dados = await res.json()
+                alert(dados.erro || 'Erro ao registrar venda')
             }
     }
 
