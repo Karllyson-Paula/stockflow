@@ -55,11 +55,25 @@ export default function CarrinhoSaida({ produtos, onFechar, onConfirmar }) {
                         <div key={produto.id}>
                             <p>{produto.nome}</p>
                             {produto.variantes.map(variante => (
-                                <div key={variante.id}>
-                                    <span>{variante.tamanho} . {variante.cor}   </span>
-                                    <button onClick={() => remover(variante.id)}>-</button>
-                                    <span>{carrinho[variante.id] || 0}</span>
-                                    <button onClick={() => adicionar(variante.id, variante.quantidade)}>+</button>
+                                <div key={variante.id} className="flex items-center justify-between gap-2 py-2">
+                                    <span>{variante.tamanho} . {variante.cor}</span>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                         onClick={() => remover(variante.id)}
+                                         aria-label="Diminuir"
+                                         className="w-10 h-10 text-xl border border-gray-300 rounded-lg hover:bg-gray-100 active:bg-gray-200"
+                                        >
+                                            -
+                                        </button>
+                                        <span className="w-8 text-center text-lg">{carrinho[variante.id] || 0}</span>
+                                        <button
+                                         onClick={() => adicionar(variante.id, variante.quantidade)}
+                                         aria-label="Aumentar"
+                                         className="w-10 h-10 text-xl border border-gray-300 rounded-lg hover:bg-gray-100 active:bg-gray-200"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
