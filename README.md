@@ -34,6 +34,7 @@ Em desenvolvimento ativo.
 - [x] Carrinho de saída — registrar vendas com múltiplos itens de uma vez
 - [x] Baixa de estoque automática ao confirmar venda
 - [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
+- [x] Login para app mobile com token JWT (`/api/mobile/login`)
 - [x] Alerta de estoque baixo com detalhes das variantes afetadas
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio
@@ -67,6 +68,22 @@ npm run dev
    `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`) e `NEXTAUTH_URL` (a URL do app).
 3. Faça o deploy: as migrações rodam automaticamente no build (`vercel-build`).
 4. Abra `/primeiro-acesso` no site e crie a loja e o primeiro usuário. A página só funciona enquanto não há nenhum usuário; os próximos são criados com `npm run criar-usuario` (ou `npm run preparar-producao`, que pede a URL do banco).
+
+## API para o app mobile
+
+O site autentica por sessão (cookie do NextAuth). O app mobile autentica por token JWT, enviado no header `Authorization`.
+
+**Login:** `POST /api/mobile/login` com `{ "email": "...", "senha": "..." }`
+
+```json
+{ "token": "eyJ...", "usuario": { "id": 1, "nome": "...", "email": "...", "negocioId": 1 } }
+```
+
+Respostas de erro: `400` (faltou e-mail ou senha) e `401` (credenciais inválidas).
+
+**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
+
+O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token inválido, expirado ou de um usuário apagado, a resposta é `401`: o app deve voltar para a tela de login.
 
 ## Estrutura
 
