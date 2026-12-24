@@ -22,11 +22,12 @@ Em desenvolvimento ativo.
 ## Funcionalidades (MVP)
 
 - [x] Autenticação com NextAuth (login/cadastro)
-- [x] Cadastro de produtos com variantes (tamanho, cor, gênero, tecido)
+- [x] Cadastro de produtos com variantes (tamanho, cor, gênero, tecido) e seleção de categorias existentes
+- [x] Importação e exportação de produtos em lote via planilha CSV (com planilha-modelo)
 - [x] Preço por variante — suporte a preços diferenciados para tamanhos plus size
 - [x] Upsert de produtos — variantes adicionadas ao produto existente ao recadastrar
 - [x] Mescla de variantes duplicadas — soma quantidade ao recadastrar variante idêntica
-- [x] Dashboard com listagem de produtos e variantes
+- [x] Dashboard com listagem colapsável de produtos e resumo de variantes/estoque
 - [x] Busca por nome do produto em tempo real
 - [x] Filtro dinâmico por categoria
 - [x] Ordenação de produtos por nome
@@ -38,7 +39,7 @@ Em desenvolvimento ativo.
 - [x] Baixa de estoque automática ao confirmar venda
 - [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
 - [x] Login para app mobile com token JWT (`/api/mobile/login`)
-- [x] Alerta de estoque baixo com detalhes das variantes afetadas
+- [x] Alerta colapsável de estoque baixo com detalhes das variantes afetadas
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio
 - [x] Sem cadastro público: primeiro acesso pelo site (`/primeiro-acesso`), demais via `npm run criar-usuario`
@@ -86,7 +87,7 @@ O site autentica por sessão (cookie do NextAuth). O app mobile autentica por to
 
 Respostas de erro: `400` (faltou e-mail ou senha) e `401` (credenciais inválidas).
 
-**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
+**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/produtos/exportar`, `/api/produtos/importar`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
 
 O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token inválido, expirado ou de um usuário apagado, a resposta é `401`: o app deve voltar para a tela de login.
 
@@ -108,17 +109,21 @@ app/
     vendas/           ← histórico de vendas
   login/              ← autenticação
 components/
+  AlertaEstoqueBaixo.js ← alerta colapsável de itens com estoque baixo
+  BotaoPlanilha.js    ← modal de importação e exportação de planilha CSV
+  CampoCategoria.js   ← seletor de categoria existente ou criação de nova
   CarrinhoSaida.js    ← carrinho de saída com baixa de estoque
   CatalogoPDF.js      ← layout A4 do catálogo em PDF
   FormEditarProduto.js ← formulário de edição de produto
   GeradorCatalogo.js  ← seleção de produtos e download do PDF
-  ListaProdutos.js    ← listagem com busca, filtro e deleção
+  ListaProdutos.js    ← listagem colapsável com busca, filtro e deleção
   Navbar.js           ← navegação com logout
   Providers.js        ← SessionProvider
 lib/
   prisma.js           ← cliente do banco
   auth.js             ← configuração NextAuth e token mobile
   catalogo.js         ← consulta pública de produtos do catálogo
+  planilha.js         ← geração, modelo e leitura/validação de CSV
 prisma/
   schema.prisma       ← modelos do banco
 ```
