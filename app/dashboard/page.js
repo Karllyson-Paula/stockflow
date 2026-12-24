@@ -58,7 +58,7 @@ export default async function Dashboard() {
                 <p className="text-base text-gray-500">Nenhum produto cadastrado</p>
             ) : (
                 <ListaProdutos
-                    key={produtos.map(p => `${p.id}:${p.variantes.length}:${p.variantes.reduce((a, v) => a + v.quantidade, 0)}`).join(',')}
+                    key={produtos.map(p => `${p.id}:${p.variantes.map(v => v.id).join('.')}`).join(',')}
                     produtos={produtos}
                 />
             )}

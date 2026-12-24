@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import CarrinhoSaida from './CarrinhoSaida'
 
 const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -26,6 +27,7 @@ function resumirPrecosProduto(variantes) {
 }
 
 export default function ListaProdutos({ produtos }) {
+    const router = useRouter()
     const [busca, setBusca] = useState('')
     const [categoria, setCategoria] = useState('')
     const [listaProdutos, setListaProdutos] = useState(produtos)
@@ -93,6 +95,65 @@ export default function ListaProdutos({ produtos }) {
                 ? { ...p, variantes: p.variantes.filter(v => v.id !== varianteId) }
                 : p
         ))
+    }
+
+    const ajustarQuantidade = async (produtoId, variante, delta) => {
+        const anterior = variante.quantidade
+        const otimista = Math.max(0, anterior + delta)
+        if (otimista === anterior) return
+
+        setListaProdutos(atual =>
+            atual.map(p =>
+                p.id === produtoId
+                    ? {
+                        ...p,
+                        variantes: p.variantes.map(v =>
+                            v.id === variante.id ? { ...v, quantidade: otimista } : v
+                        )
+                    }
+                    : p
+            )
+        )
+
+        const res = await fetch(`/api/produtos/${produtoId}/variantes/${variante.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ delta })
+        })
+
+        if (!res.ok) {
+            setListaProdutos(atual =>
+                atual.map(p =>
+                    p.id === produtoId
+                        ? {
+                            ...p,
+                            variantes: p.variantes.map(v =>
+                                v.id === variante.id ? { ...v, quantidade: anterior } : v
+                            )
+                        }
+                        : p
+                )
+            )
+            alert('Erro ao atualizar quantidade')
+            return
+        }
+
+        const dados = await res.json().catch(() => null)
+        if (dados && typeof dados.quantidade === 'number') {
+            setListaProdutos(atual =>
+                atual.map(p =>
+                    p.id === produtoId
+                        ? {
+                            ...p,
+                            variantes: p.variantes.map(v =>
+                                v.id === variante.id ? { ...v, quantidade: dados.quantidade } : v
+                            )
+                        }
+                        : p
+                )
+            )
+        }
+        router.refresh()
     }
 
     // deduplica categorias sem diferenciar maiúsculas/minúsculas
@@ -221,12 +282,35 @@ export default function ListaProdutos({ produtos }) {
                                     <p className="text-sm text-gray-400 py-1">Nenhuma variante cadastrada</p>
                                 ) : (
                                     produto.variantes.map(variante => (
-                                        <div key={variante.id} className="flex items-center gap-3 py-1.5 text-base text-gray-700">
-                                            <span className="flex-1">
+                                        <div key={variante.id} className="flex items-center gap-2 sm:gap-3 py-1.5 text-base text-gray-700">
+                                            <span className="flex-1 min-w-0 truncate">
                                                 {[variante.tamanho, variante.cor, variante.genero].filter(Boolean).join(' · ') || 'Padrão'}
                                             </span>
-                                            <span className="text-gray-600">{variante.quantidade} un.</span>
-                                            <span className="font-medium text-gray-900 w-24 text-right">
+                                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => ajustarQuantidade(produto.id, variante, -1)}
+                                                    disabled={variante.quantidade <= 0}
+                                                    aria-label="Diminuir estoque"
+                                                    title="Diminuir 1 unidade"
+                                                    className="w-7 h-7 text-sm border border-gray-300 rounded-md hover:bg-gray-100 active:bg-gray-200 disabled:opacity-30"
+                                                >
+                                                    -
+                                                </button>
+                                                <span className="text-sm text-gray-700 w-12 text-center tabular-nums">
+                                                    {variante.quantidade} un.
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => ajustarQuantidade(produto.id, variante, 1)}
+                                                    aria-label="Aumentar estoque"
+                                                    title="Adicionar 1 unidade"
+                                                    className="w-7 h-7 text-sm border border-gray-300 rounded-md hover:bg-gray-100 active:bg-gray-200"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                            <span className="font-medium text-gray-900 w-24 text-right flex-shrink-0">
                                                 {variante.precoVenda != null
                                                     ? reais(variante.precoVenda)
                                                     : 'sem preço'}
@@ -236,7 +320,7 @@ export default function ListaProdutos({ produtos }) {
                                                 onClick={() => deletarVariante(produto.id, variante.id)}
                                                 aria-label="Apagar variante"
                                                 title="Apagar variante"
-                                                className="text-lg px-2 py-1 rounded-lg hover:bg-red-50"
+                                                className="text-lg px-1.5 py-1 rounded-lg hover:bg-red-50 flex-shrink-0"
                                             >
                                                 🗑️
                                             </button>
