@@ -14,7 +14,7 @@ function resumirPreco(variantes) {
         return reais(precosUnicos[0])
     }
 
-    // preços diferentes entre variantes (ou alguma sem preço): mostra por tamanho
+    // preços diferentes entre variantes (ou alguma sem preço): agrupa tamanhos de mesmo preço
     const porTamanho = new Map()
     for (const v of variantes) {
         const chave = v.tamanho?.trim() || v.cor?.trim() || 'Padrão'
@@ -23,8 +23,15 @@ function resumirPreco(variantes) {
         porTamanho.get(chave).add(texto)
     }
 
-    return [...porTamanho.entries()]
-        .map(([tam, valores]) => `${tam}: ${[...valores].join(' / ')}`)
+    const porFaixa = new Map()
+    for (const [tam, valores] of porTamanho.entries()) {
+        const precoTexto = [...valores].join(' / ')
+        if (!porFaixa.has(precoTexto)) porFaixa.set(precoTexto, [])
+        porFaixa.get(precoTexto).push(tam)
+    }
+
+    return [...porFaixa.entries()]
+        .map(([precoTexto, tams]) => `${tams.join(', ')}: ${precoTexto}`)
         .join(' · ')
 }
 

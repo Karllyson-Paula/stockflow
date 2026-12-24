@@ -26,18 +26,25 @@ function formatarPrecoProduto(variantes) {
         return { unico: reais(precosUnicos[0]), porTamanho: null }
     }
 
-    // preços diferentes entre variantes: agrupa por tamanho
-    const mapa = new Map()
+    // preços diferentes entre variantes: agrupa tamanhos que têm o mesmo preço na mesma linha
+    const porTamanho = new Map()
     for (const v of variantes) {
         const chave = v.tamanho?.trim() || v.cor?.trim() || 'Padrão'
         const precoTexto = v.precoVenda != null ? reais(v.precoVenda) : 'Sob consulta'
-        if (!mapa.has(chave)) mapa.set(chave, new Set())
-        mapa.get(chave).add(precoTexto)
+        if (!porTamanho.has(chave)) porTamanho.set(chave, new Set())
+        porTamanho.get(chave).add(precoTexto)
     }
 
-    const lista = [...mapa.entries()].map(([tamanho, valores]) => ({
-        tamanho,
-        preco: [...valores].join(' / ')
+    const porFaixaDePreco = new Map()
+    for (const [tamanho, valores] of porTamanho.entries()) {
+        const precoFinal = [...valores].join(' / ')
+        if (!porFaixaDePreco.has(precoFinal)) porFaixaDePreco.set(precoFinal, [])
+        porFaixaDePreco.get(precoFinal).push(tamanho)
+    }
+
+    const lista = [...porFaixaDePreco.entries()].map(([preco, tamanhos]) => ({
+        tamanho: tamanhos.join(', '),
+        preco
     }))
 
     return { unico: null, porTamanho: lista }
