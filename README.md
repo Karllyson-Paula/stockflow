@@ -16,6 +16,8 @@ Em desenvolvimento ativo.
 - PostgreSQL
 - NextAuth.js
 - Tailwind CSS
+- Vercel Blob
+- @react-pdf/renderer
 
 ## Funcionalidades (MVP)
 
@@ -30,7 +32,8 @@ Em desenvolvimento ativo.
 - [x] Ordenação de produtos por nome
 - [x] Deletar produto completo (com confirmação)
 - [x] Deletar variante individual (com confirmação)
-- [x] Editar produto e variantes
+- [x] Editar produto e variantes (com foto, descrição e visibilidade no catálogo)
+- [x] Gerador e exportador de catálogo em PDF (filtro por categoria, seleção de produtos e opção de mostrar preços)
 - [x] Carrinho de saída — registrar vendas com múltiplos itens de uma vez
 - [x] Baixa de estoque automática ao confirmar venda
 - [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
@@ -54,6 +57,7 @@ Configure o `.env` na raiz:
 DATABASE_URL="postgresql://postgres:SUA_SENHA@localhost:5432/stockflow?schema=public"
 NEXTAUTH_SECRET=sua-chave-secreta
 NEXTAUTH_URL=http://localhost:3000
+BLOB_READ_WRITE_TOKEN=seu-token-do-vercel-blob
 
 Rode as migrações e inicie o servidor:
 npx prisma migrate dev
@@ -64,10 +68,11 @@ npm run dev
 ## Deploy (Vercel)
 
 1. Crie um banco Postgres na nuvem (ex.: Neon, pelo painel da Vercel em Storage).
-2. Importe o repositório na Vercel e configure as variáveis de ambiente:
-   `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`) e `NEXTAUTH_URL` (a URL do app).
-3. Faça o deploy: as migrações rodam automaticamente no build (`vercel-build`).
-4. Abra `/primeiro-acesso` no site e crie a loja e o primeiro usuário. A página só funciona enquanto não há nenhum usuário; os próximos são criados com `npm run criar-usuario` (ou `npm run preparar-producao`, que pede a URL do banco).
+2. Crie um **Blob store público** na Vercel (Storage → Blob → acesso **Public**) para armazenar as fotos dos produtos. A Vercel cria `BLOB_READ_WRITE_TOKEN` automaticamente no projeto (copie o token para o `.env` local se quiser testar upload de fotos localmente).
+3. Importe o repositório na Vercel e configure as variáveis de ambiente:
+   `DATABASE_URL`, `NEXTAUTH_SECRET` (gere com `openssl rand -base64 32`), `NEXTAUTH_URL` (a URL do app) e `BLOB_READ_WRITE_TOKEN`.
+4. Faça o deploy: as migrações rodam automaticamente no build (`vercel-build`).
+5. Abra `/primeiro-acesso` no site e crie a loja e o primeiro usuário. A página só funciona enquanto não há nenhum usuário; os próximos são criados com `npm run criar-usuario` (ou `npm run preparar-producao`, que pede a URL do banco).
 
 ## API para o app mobile
 
@@ -81,7 +86,7 @@ O site autentica por sessão (cookie do NextAuth). O app mobile autentica por to
 
 Respostas de erro: `400` (faltou e-mail ou senha) e `401` (credenciais inválidas).
 
-**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
+**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
 
 O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token inválido, expirado ou de um usuário apagado, a resposta é `401`: o app deve voltar para a tela de login.
 
@@ -90,26 +95,32 @@ O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token
 ```
 app/
   api/
-    produtos/         ← CRUD de produtos e variantes
+    produtos/         ← CRUD de produtos, variantes e upload de foto
+    catalogo/pdf/     ← geração do catálogo em PDF
     vendas/           ← registrar saída de estoque
     negocios/         ← CRUD de negócios
     usuarios/         ← cadastro de usuários
     auth/             ← NextAuth
   dashboard/
+    catalogo/         ← gerador de catálogo (PDF)
     produtos/novo/    ← cadastro de produto
     produtos/[id]/    ← editar produto
+    vendas/           ← histórico de vendas
   login/              ← autenticação
 components/
-  CarrinhoSaida.js   ← carrinho de saída com baixa de estoque
+  CarrinhoSaida.js    ← carrinho de saída com baixa de estoque
+  CatalogoPDF.js      ← layout A4 do catálogo em PDF
   FormEditarProduto.js ← formulário de edição de produto
-  ListaProdutos.js   ← listagem com busca, filtro e deleção
-  Navbar.js          ← navegação com logout
-  Providers.js       ← SessionProvider
+  GeradorCatalogo.js  ← seleção de produtos e download do PDF
+  ListaProdutos.js    ← listagem com busca, filtro e deleção
+  Navbar.js           ← navegação com logout
+  Providers.js        ← SessionProvider
 lib/
-  prisma.js          ← cliente do banco
-  auth.js            ← configuração NextAuth
+  prisma.js           ← cliente do banco
+  auth.js             ← configuração NextAuth e token mobile
+  catalogo.js         ← consulta pública de produtos do catálogo
 prisma/
-  schema.prisma      ← modelos do banco
+  schema.prisma       ← modelos do banco
 ```
 
 ## Autor
