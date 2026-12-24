@@ -23,6 +23,9 @@ model Produto {
   nome        String
   categoria   String
   marca       String?
+  descricao   String?
+  fotoUrl     String?
+  noCatalogo  Boolean   @default(true)
   negocio     Negocio   @relation(fields: [negocioId], references: [id])
   negocioId   Int
   variantes   Variante[]
