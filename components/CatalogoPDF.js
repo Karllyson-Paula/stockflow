@@ -259,24 +259,40 @@ export default function CatalogoPDF({ titulo, produtos, mostrarPreco = true }) {
                     <Text style={estilos.titulo}>{titulo}</Text>
                 </View>
 
-                {secoes.map(secao => (
-                    <View key={secao.categoria} style={estilos.secao}>
-                        <Text style={estilos.tituloCategoria} minPresenceAhead={180}>
-                            {secao.categoria}
-                        </Text>
+                {secoes.map(secao => {
+                    const [primeiraLinha, ...demaisLinhas] = emPares(secao.produtos)
 
-                        {emPares(secao.produtos).map(([primeiro, segundo]) => (
-                            <View key={primeiro.id} style={estilos.linhaGrade} wrap={false}>
-                                <CardProduto produto={primeiro} mostrarPreco={mostrarPreco} />
-                                {segundo ? (
-                                    <CardProduto produto={segundo} mostrarPreco={mostrarPreco} />
-                                ) : (
-                                    <View style={estilos.colunaVazia} />
-                                )}
-                            </View>
-                        ))}
-                    </View>
-                ))}
+                    return (
+                        <View key={secao.categoria} style={estilos.secao}>
+                            {primeiraLinha ? (
+                                <View wrap={false}>
+                                    <Text style={estilos.tituloCategoria}>
+                                        {secao.categoria}
+                                    </Text>
+                                    <View style={estilos.linhaGrade}>
+                                        <CardProduto produto={primeiraLinha[0]} mostrarPreco={mostrarPreco} />
+                                        {primeiraLinha[1] ? (
+                                            <CardProduto produto={primeiraLinha[1]} mostrarPreco={mostrarPreco} />
+                                        ) : (
+                                            <View style={estilos.colunaVazia} />
+                                        )}
+                                    </View>
+                                </View>
+                            ) : null}
+
+                            {demaisLinhas.map(([primeiro, segundo]) => (
+                                <View key={primeiro.id} style={estilos.linhaGrade} wrap={false}>
+                                    <CardProduto produto={primeiro} mostrarPreco={mostrarPreco} />
+                                    {segundo ? (
+                                        <CardProduto produto={segundo} mostrarPreco={mostrarPreco} />
+                                    ) : (
+                                        <View style={estilos.colunaVazia} />
+                                    )}
+                                </View>
+                            ))}
+                        </View>
+                    )
+                })}
 
                 <Text
                     style={estilos.rodape}
