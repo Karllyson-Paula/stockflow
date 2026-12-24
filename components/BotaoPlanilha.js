@@ -13,15 +13,47 @@ export default function BotaoPlanilha({
     const inputArquivoRef = useRef(null)
     const [aberto, setAberto] = useState(false)
     const [importando, setImportando] = useState(false)
+    const [unificando, setUnificando] = useState(false)
     const [resultado, setResultado] = useState(null)
+    const [mensagemUnificacao, setMensagemUnificacao] = useState(null)
     const [erro, setErro] = useState(null)
     const [detalhesErro, setDetalhesErro] = useState([])
 
     const fechar = () => {
-        if (importando) return
+        if (importando || unificando) return
         setAberto(false)
         setErro(null)
         setDetalhesErro([])
+    }
+
+    const handleUnificar = async () => {
+        setErro(null)
+        setDetalhesErro([])
+        setResultado(null)
+        setMensagemUnificacao(null)
+        setUnificando(true)
+
+        try {
+            const res = await fetch('/api/produtos/unificar', { method: 'POST' })
+            const dados = await res.json().catch(() => ({}))
+            if (!res.ok) {
+                setErro(dados.erro || 'Erro ao organizar produtos.')
+                return
+            }
+
+            if (dados.produtosUnificados === 0 && dados.textosAjustados === 0) {
+                setMensagemUnificacao('Nenhum produto duplicado ou espaço extra encontrado.')
+            } else {
+                setMensagemUnificacao(
+                    `${dados.produtosUnificados} produto(s) duplicado(s) unificado(s) e ${dados.textosAjustados} nome(s) ajustado(s).`
+                )
+                router.refresh()
+            }
+        } catch {
+            setErro('Erro de conexão ao organizar produtos.')
+        } finally {
+            setUnificando(false)
+        }
     }
 
     const handleArquivo = async (e) => {
@@ -66,6 +98,7 @@ export default function BotaoPlanilha({
                 type="button"
                 onClick={() => {
                     setResultado(null)
+                    setMensagemUnificacao(null)
                     setErro(null)
                     setDetalhesErro([])
                     setAberto(true)
@@ -119,13 +152,23 @@ export default function BotaoPlanilha({
                             </a>
 
                             {temProdutos && (
-                                <a
-                                    href="/api/produtos/exportar"
-                                    download="estoque-stockflow.csv"
-                                    className="w-full text-center text-sm text-gray-700 border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100"
-                                >
-                                    Exportar estoque atual (.csv)
-                                </a>
+                                <>
+                                    <a
+                                        href="/api/produtos/exportar"
+                                        download="estoque-stockflow.csv"
+                                        className="w-full text-center text-sm text-gray-700 border border-gray-300 rounded-lg px-4 py-2 hover:bg-gray-100"
+                                    >
+                                        Exportar estoque atual (.csv)
+                                    </a>
+                                    <button
+                                        type="button"
+                                        disabled={unificando || importando}
+                                        onClick={handleUnificar}
+                                        className="w-full text-sm text-gray-600 border border-gray-200 rounded-lg px-4 py-2 hover:bg-gray-50 disabled:opacity-50"
+                                    >
+                                        {unificando ? 'Organizando...' : 'Unificar produtos duplicados'}
+                                    </button>
+                                </>
                             )}
                         </div>
 
@@ -138,6 +181,12 @@ export default function BotaoPlanilha({
                                 <p>
                                     • {resultado.variantesCriadas} variante(s) nova(s) e {resultado.variantesSomadas} somada(s) ao estoque
                                 </p>
+                            </div>
+                        )}
+
+                        {mensagemUnificacao && (
+                            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
+                                {mensagemUnificacao}
                             </div>
                         )}
 

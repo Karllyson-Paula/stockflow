@@ -7,7 +7,17 @@ import CarrinhoSaida from './CarrinhoSaida'
 const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 function resumirPrecosProduto(variantes) {
-    const precos = variantes.map(v => v.precoVenda).filter(p => p != null)
+    // prioriza variantes com estoque ativo para que itens zerados com preço simbólico (ex.: R$ 1,00)
+    // não distorçam a faixa de preço exibida no resumo do produto
+    const precosComEstoque = variantes
+        .filter(v => v.quantidade > 0 && v.precoVenda != null)
+        .map(v => v.precoVenda)
+
+    const precos =
+        precosComEstoque.length > 0
+            ? precosComEstoque
+            : variantes.map(v => v.precoVenda).filter(p => p != null)
+
     if (precos.length === 0) return 'sem preço'
 
     const menor = Math.min(...precos)

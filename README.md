@@ -33,13 +33,13 @@ Em desenvolvimento ativo.
 - [x] Ordenação de produtos por nome
 - [x] Deletar produto completo (com confirmação)
 - [x] Deletar variante individual (com confirmação)
-- [x] Editar produto e variantes (com foto, descrição e visibilidade no catálogo)
-- [x] Gerador e exportador de catálogo em PDF (filtro por categoria, seleção de produtos e opção de mostrar preços)
-- [x] Carrinho de saída — registrar vendas com múltiplos itens de uma vez
+- [x] Editar produto e variantes (com rótulos claros, adição de novas variantes, foto, descrição e visibilidade no catálogo)
+- [x] Gerador e exportador de catálogo em PDF (filtro por categoria, seleção de produtos e preços agrupados por tamanho)
+- [x] Carrinho de saída — busca rápida, filtro de estoque disponível e total em R$ em tempo real
 - [x] Baixa de estoque automática ao confirmar venda
 - [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
 - [x] Login para app mobile com token JWT (`/api/mobile/login`)
-- [x] Alerta colapsável de estoque baixo com detalhes das variantes afetadas
+- [x] Alerta colapsável de estoque baixo configurável, separando esgotados de estoque baixo
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio
 - [x] Sem cadastro público: primeiro acesso pelo site (`/primeiro-acesso`), demais via `npm run criar-usuario`
@@ -87,7 +87,7 @@ O site autentica por sessão (cookie do NextAuth). O app mobile autentica por to
 
 Respostas de erro: `400` (faltou e-mail ou senha) e `401` (credenciais inválidas).
 
-**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/produtos/exportar`, `/api/produtos/importar`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
+**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/produtos/exportar`, `/api/produtos/importar`, `/api/produtos/unificar`, `/api/negocio`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
 
 O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token inválido, expirado ou de um usuário apagado, a resposta é `401`: o app deve voltar para a tela de login.
 
