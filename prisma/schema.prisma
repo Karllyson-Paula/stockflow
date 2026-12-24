@@ -8,14 +8,15 @@ datasource db {
 }
 
 model Negocio {
-  id        Int       @id @default(autoincrement())
-  nome      String
-  segmento  String
-  alertaMin Int       @default(5)
-  produtos  Produto[]
-  usuarios  Usuario[]
-  vendas    Venda[]
-  criadoEm  DateTime  @default(now())
+  id              Int       @id @default(autoincrement())
+  nome            String
+  segmento        String
+  alertaMin       Int       @default(5)
+  contatoCatalogo String?
+  produtos        Produto[]
+  usuarios        Usuario[]
+  vendas          Venda[]
+  criadoEm        DateTime  @default(now())
 }
 
 model Produto {
@@ -60,17 +61,18 @@ model Usuario {
 }
 
 model Venda {
-  id        Int         @id @default(autoincrement())
-  total     Float
-  negocio   Negocio     @relation(fields: [negocioId], references: [id])
-  negocioId Int
-  itens     ItemVenda[]
-  criadoEm  DateTime    @default(now())
+  id             Int         @id @default(autoincrement())
+  total          Float
+  formaPagamento String?
+  negocio        Negocio     @relation(fields: [negocioId], references: [id])
+  negocioId      Int
+  itens          ItemVenda[]
+  criadoEm       DateTime    @default(now())
 
   @@index([negocioId, criadoEm])
 }
 
-// descricao e precoUnitario são uma cópia do momento da venda:
+// descricao, precoUnitario e custoUnitario são uma cópia do momento da venda:
 // o histórico não muda se o produto for editado ou apagado depois
 model ItemVenda {
   id            Int       @id @default(autoincrement())
@@ -81,4 +83,5 @@ model ItemVenda {
   descricao     String
   quantidade    Int
   precoUnitario Float
+  custoUnitario Float?
 }
