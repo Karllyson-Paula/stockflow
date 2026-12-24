@@ -37,13 +37,27 @@ export async function PUT(request, { params }) {
     }
 
     const dados = await request.json()
-    const { nome, categoria, marca, descricao, noCatalogo, variantes } = dados
+    const { nome, categoria: categoriaBruta, marca, descricao, noCatalogo, variantes } = dados
+
+    let categoriaFinal
+    if (typeof categoriaBruta === 'string' && categoriaBruta.trim()) {
+        const digitada = categoriaBruta.trim()
+        const existente = await prisma.produto.findFirst({
+            where: {
+                negocioId,
+                id: { not: produto.id },
+                categoria: { equals: digitada, mode: 'insensitive' }
+            },
+            select: { categoria: true }
+        })
+        categoriaFinal = existente?.categoria ?? digitada
+    }
 
     const produtoAtualizado = await prisma.produto.update({
         where: { id: produto.id },
         data: {
-            ...(nome && { nome }),
-            ...(categoria && { categoria }),
+            ...(nome && { nome: nome.trim() }),
+            ...(categoriaFinal && { categoria: categoriaFinal }),
             ...(marca && { marca }),
             ...(descricao !== undefined && { descricao: descricao === null ? null : String(descricao) }),
             ...(noCatalogo !== undefined && { noCatalogo: Boolean(noCatalogo) })

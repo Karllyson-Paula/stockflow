@@ -2,10 +2,11 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import CampoCategoria from './CampoCategoria'
 
 const LIMITE_FOTO_BYTES = 4 * 1024 * 1024 // 4 MB
 
-export default function FormEditarProduto({ produto }) {
+export default function FormEditarProduto({ produto, categorias }) {
     const router = useRouter()
     const inputFotoRef = useRef(null)
 
@@ -166,10 +167,10 @@ export default function FormEditarProduto({ produto }) {
                     onChange={(e) => setNome(e.target.value)}
                     className="border border-gray-300 rounded px-3 py-2"
                 />
-                <input
-                    placeholder="Categoria"
-                    value={categoria}
-                    onChange={(e) => setCategoria(e.target.value)}
+                <CampoCategoria
+                    valor={categoria}
+                    onChange={setCategoria}
+                    categoriasIniciais={categorias}
                     className="border border-gray-300 rounded px-3 py-2"
                 />
                 <input

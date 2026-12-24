@@ -22,7 +22,23 @@ export async function POST(request) {
     if (!negocioId) return naoAutorizado()
 
     const dados = await request.json()
-    const { nome, categoria, marca, variantes = [] } = dados
+    const { nome: nomeBruto, categoria: categoriaBruta, marca, variantes = [] } = dados
+    const nome = typeof nomeBruto === 'string' ? nomeBruto.trim() : ''
+    const categoriaDigitada = typeof categoriaBruta === 'string' ? categoriaBruta.trim() : ''
+
+    if (!nome || !categoriaDigitada) {
+        return NextResponse.json({ erro: 'Nome e categoria são obrigatórios' }, { status: 400 })
+    }
+
+    // reaproveita a grafia de categoria já existente no negócio (ex.: "camisetas" -> "Camisetas")
+    const categoriaExistente = await prisma.produto.findFirst({
+        where: {
+            negocioId,
+            categoria: { equals: categoriaDigitada, mode: 'insensitive' }
+        },
+        select: { categoria: true }
+    })
+    const categoria = categoriaExistente?.categoria ?? categoriaDigitada
 
     const variantesConvertidas = variantes.map(v => ({
         ...v,
@@ -33,8 +49,8 @@ export async function POST(request) {
 
     const produtoExistente = await prisma.produto.findFirst({
         where: {
-            nome,
-            categoria,
+            nome: { equals: nome, mode: 'insensitive' },
+            categoria: { equals: categoria, mode: 'insensitive' },
             negocioId
         }
     })

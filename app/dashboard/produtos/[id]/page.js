@@ -7,18 +7,28 @@ export default async function EditarProduto({ params }) {
     const { id } = await params
     const session = await getServerSession(authOptions)
 
-    const produto = await prisma.produto.findFirst({
-        where: { id: Number(id), negocioId: session.user.negocioId },
-        include: { variantes: { orderBy: { id: 'asc' } } }
-    })
-    
+    const [produto, registrosCategorias] = await Promise.all([
+        prisma.produto.findFirst({
+            where: { id: Number(id), negocioId: session.user.negocioId },
+            include: { variantes: { orderBy: { id: 'asc' } } }
+        }),
+        prisma.produto.findMany({
+            where: { negocioId: session.user.negocioId },
+            select: { categoria: true },
+            distinct: ['categoria'],
+            orderBy: { categoria: 'asc' }
+        })
+    ])
+
     if (!produto) {
         return <p> Produto não encontrado </p>
-    } 
+    }
+
+    const categorias = registrosCategorias.map(r => r.categoria)
 
     return (
         <div>
-            <FormEditarProduto produto={produto} />
+            <FormEditarProduto produto={produto} categorias={categorias} />
         </div>
     )
 }
