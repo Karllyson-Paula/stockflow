@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { del } from '@vercel/blob'
 import prisma from '@/lib/prisma'
 import { negocioDaSessao, naoAutorizado } from '@/lib/auth'
 
@@ -36,7 +37,7 @@ export async function PUT(request, { params }) {
     }
 
     const dados = await request.json()
-    const { nome, categoria, marca, variantes } = dados
+    const { nome, categoria, marca, descricao, noCatalogo, variantes } = dados
 
     const produtoAtualizado = await prisma.produto.update({
         where: { id: produto.id },
@@ -44,6 +45,8 @@ export async function PUT(request, { params }) {
             ...(nome && { nome }),
             ...(categoria && { categoria }),
             ...(marca && { marca }),
+            ...(descricao !== undefined && { descricao: descricao === null ? null : String(descricao) }),
+            ...(noCatalogo !== undefined && { noCatalogo: Boolean(noCatalogo) })
         }
     })
 
@@ -85,6 +88,10 @@ export async function DELETE(request, { params }) {
 
     // variantes são apagadas junto (onDelete: Cascade)
     await prisma.produto.delete({ where: { id: produto.id } })
+
+    if (produto.fotoUrl) {
+        await del(produto.fotoUrl).catch(() => {})
+    }
 
     return new NextResponse(null, { status: 204 })
 }
