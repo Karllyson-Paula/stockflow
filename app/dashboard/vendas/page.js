@@ -1,4 +1,5 @@
 import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import Link from 'next/link'
@@ -51,6 +52,7 @@ const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', curren
 
 export default async function Vendas({ searchParams }) {
     const session = await getServerSession(authOptions)
+    if (!session) redirect('/login')
     const { periodo: periodoParam } = await searchParams
     const periodo = PERIODOS.some(([chave]) => chave === periodoParam) ? periodoParam : '7'
 
