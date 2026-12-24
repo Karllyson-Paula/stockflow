@@ -93,6 +93,13 @@ export async function POST(request, { params }) {
         return NextResponse.json({ erro: 'Imagem corrompida ou inválida' }, { status: 400 })
     }
 
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        return NextResponse.json(
+            { erro: 'Armazenamento de fotos não configurado (falta BLOB_READ_WRITE_TOKEN na Vercel)' },
+            { status: 500 }
+        )
+    }
+
     let blob
     try {
         blob = await put(`produtos/${produto.id}.jpg`, bufferOtimizado, {
@@ -100,7 +107,14 @@ export async function POST(request, { params }) {
             addRandomSuffix: true,
             contentType: 'image/jpeg'
         })
-    } catch {
+    } catch (e) {
+        const msg = String(e?.message || '').toLowerCase()
+        if (msg.includes('private') || msg.includes('public access')) {
+            return NextResponse.json(
+                { erro: 'O Blob store na Vercel precisa ser criado como Public (público)' },
+                { status: 500 }
+            )
+        }
         return NextResponse.json({ erro: 'Erro ao enviar foto para o armazenamento' }, { status: 500 })
     }
 
