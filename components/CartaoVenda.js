@@ -26,7 +26,14 @@ export default function CartaoVenda({ venda }) {
     return (
         <div className="border border-gray-200 rounded-xl p-4">
             <div className="flex items-baseline justify-between mb-1">
-                <span className="text-sm text-gray-500">{venda.hora}</span>
+                <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-500">{venda.hora}</span>
+                    {venda.formaPagamento && (
+                        <span className="text-xs text-gray-600 bg-gray-100 rounded px-2 py-0.5">
+                            {venda.formaPagamento}
+                        </span>
+                    )}
+                </div>
                 <span className="text-lg font-medium text-gray-900">{venda.total}</span>
             </div>
             {venda.itens.map((item, i) => (

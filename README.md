@@ -34,16 +34,16 @@ Em desenvolvimento ativo.
 - [x] Deletar produto completo (com confirmação)
 - [x] Deletar variante individual (com confirmação)
 - [x] Editar produto e variantes (com rótulos claros, adição de novas variantes, foto, descrição e visibilidade no catálogo)
-- [x] Gerador e exportador de catálogo em PDF (filtro por categoria, seleção de produtos e preços agrupados por tamanho)
-- [x] Carrinho de saída — busca rápida, filtro de estoque disponível e total em R$ em tempo real
-- [x] Baixa de estoque automática ao confirmar venda
-- [x] Histórico de vendas por período (hoje, 7 dias, mês) com opção de desfazer venda
+- [x] Gerador e exportador de catálogo em PDF (filtro por categoria, ordenação automática de tamanhos, contato da loja e preços agrupados)
+- [x] Carrinho de saída — busca rápida, filtro de estoque disponível, forma de pagamento e total em R$ em tempo real
+- [x] Baixa de estoque automática ao confirmar venda e ajuste rápido (`-` / `+`) na listagem
+- [x] Histórico e sub-aba de Relatórios em Vendas (faturamento, custo, lucro bruto, ticket médio, formas de pagamento, top itens e categorias)
 - [x] Login para app mobile com token JWT (`/api/mobile/login`)
 - [x] Alerta colapsável de estoque baixo configurável, separando esgotados de estoque baixo
 - [x] Interface minimalista responsiva com Tailwind CSS
 - [x] Rotas da API protegidas por login e isoladas por negócio
 - [x] Sem cadastro público: primeiro acesso pelo site (`/primeiro-acesso`), demais via `npm run criar-usuario`
-- [ ] Gestão financeira
+- [x] Gestão financeira (custo unitário registrado na venda, lucro bruto, margem e relatórios por pagamento/categoria)
 - [ ] Multi-negócio
 
 ## Como rodar localmente
@@ -124,6 +124,7 @@ lib/
   auth.js             ← configuração NextAuth e token mobile
   catalogo.js         ← consulta pública de produtos do catálogo
   planilha.js         ← geração, modelo e leitura/validação de CSV
+  tamanhos.js         ← ordenação natural de tamanhos de vestuário
 prisma/
   schema.prisma       ← modelos do banco
 ```

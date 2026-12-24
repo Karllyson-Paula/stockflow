@@ -4,9 +4,16 @@ import { useState } from 'react'
 
 const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
+const FORMAS_PAGAMENTO = [
+    ['pix', 'Pix'],
+    ['cartao', 'Cartão'],
+    ['dinheiro', 'Dinheiro']
+]
+
 export default function CarrinhoSaida({ produtos, onFechar, onConfirmar }) {
     const [carrinho, setCarrinho] = useState({})
     const [busca, setBusca] = useState('')
+    const [formaPagamento, setFormaPagamento] = useState('pix')
     const [salvando, setSalvando] = useState(false)
 
     // índice rápido de todas as variantes para calcular o total da venda mesmo quando a busca está filtrada
@@ -85,7 +92,7 @@ export default function CarrinhoSaida({ produtos, onFechar, onConfirmar }) {
             const res = await fetch('/api/vendas', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ itens })
+                body: JSON.stringify({ itens, formaPagamento })
             })
 
             if (res.ok) {
@@ -193,6 +200,26 @@ export default function CarrinhoSaida({ produtos, onFechar, onConfirmar }) {
                 </div>
 
                 <div className="p-4 border-t border-gray-200">
+                    <div className="mb-3">
+                        <span className="text-xs text-gray-500 block mb-1.5">Forma de pagamento</span>
+                        <div className="grid grid-cols-3 gap-1.5">
+                            {FORMAS_PAGAMENTO.map(([chave, rotulo]) => (
+                                <button
+                                    key={chave}
+                                    type="button"
+                                    onClick={() => setFormaPagamento(chave)}
+                                    className={`text-xs py-1.5 rounded-lg border ${
+                                        formaPagamento === chave
+                                            ? 'bg-gray-900 text-white border-gray-900'
+                                            : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    {rotulo}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
                     <div className="flex items-baseline justify-between mb-3">
                         <span className="text-sm text-gray-500">
                             {totalPecas} {totalPecas === 1 ? 'peça selecionada' : 'peças selecionadas'}
