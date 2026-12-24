@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { compararTamanhos, ordenarTamanhos } from '@/lib/tamanhos'
 
 const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -14,7 +15,7 @@ function resumirPreco(variantes) {
         return reais(precosUnicos[0])
     }
 
-    // preços diferentes entre variantes (ou alguma sem preço): agrupa tamanhos de mesmo preço
+    // ordena as chaves de tamanho na ordem natural de vestuário antes de agrupar por preço
     const porTamanho = new Map()
     for (const v of variantes) {
         const chave = v.tamanho?.trim() || v.cor?.trim() || 'Padrão'
@@ -23,9 +24,10 @@ function resumirPreco(variantes) {
         porTamanho.get(chave).add(texto)
     }
 
+    const chavesOrdenadas = [...porTamanho.keys()].sort(compararTamanhos)
     const porFaixa = new Map()
-    for (const [tam, valores] of porTamanho.entries()) {
-        const precoTexto = [...valores].join(' / ')
+    for (const tam of chavesOrdenadas) {
+        const precoTexto = [...porTamanho.get(tam)].join(' / ')
         if (!porFaixa.has(precoTexto)) porFaixa.set(precoTexto, [])
         porFaixa.get(precoTexto).push(tam)
     }
@@ -35,8 +37,9 @@ function resumirPreco(variantes) {
         .join(' · ')
 }
 
-export default function GeradorCatalogo({ tituloPadrao, produtos, limitePdf = 60 }) {
+export default function GeradorCatalogo({ tituloPadrao, contatoPadrao = '', produtos, limitePdf = 60 }) {
     const [titulo, setTitulo] = useState(tituloPadrao)
+    const [contato, setContato] = useState(contatoPadrao)
     const [categoria, setCategoria] = useState('')
     const [mostrarPreco, setMostrarPreco] = useState(true)
     const [selecionados, setSelecionados] = useState(
@@ -118,6 +121,7 @@ export default function GeradorCatalogo({ tituloPadrao, produtos, limitePdf = 60
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     titulo: titulo.trim() || tituloPadrao,
+                    contato: contato.trim(),
                     produtoIds: [...selecionados],
                     mostrarPreco
                 })
@@ -147,17 +151,32 @@ export default function GeradorCatalogo({ tituloPadrao, produtos, limitePdf = 60
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-                <label htmlFor="titulo-catalogo" className="text-sm text-gray-600">
-                    Título do catálogo
-                </label>
-                <input
-                    id="titulo-catalogo"
-                    value={titulo}
-                    onChange={e => setTitulo(e.target.value)}
-                    placeholder={tituloPadrao}
-                    className="text-base px-3 py-2 border border-gray-300 rounded-lg bg-transparent text-gray-900 focus:outline-none focus:border-gray-500"
-                />
+            <div className="grid grid-cols-1 gap-3">
+                <div className="flex flex-col gap-1">
+                    <label htmlFor="titulo-catalogo" className="text-sm text-gray-600">
+                        Título do catálogo
+                    </label>
+                    <input
+                        id="titulo-catalogo"
+                        value={titulo}
+                        onChange={e => setTitulo(e.target.value)}
+                        placeholder={tituloPadrao}
+                        className="text-base px-3 py-2 border border-gray-300 rounded-lg bg-transparent text-gray-900 focus:outline-none focus:border-gray-500"
+                    />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                    <label htmlFor="contato-catalogo" className="text-sm text-gray-600">
+                        Contato / informações no PDF (opcional)
+                    </label>
+                    <input
+                        id="contato-catalogo"
+                        value={contato}
+                        onChange={e => setContato(e.target.value)}
+                        placeholder="Ex.: WhatsApp (81) 99999-9999 · @loja · Aceitamos Pix e cartão"
+                        className="text-sm px-3 py-2 border border-gray-300 rounded-lg bg-transparent text-gray-900 focus:outline-none focus:border-gray-500"
+                    />
+                </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -218,7 +237,9 @@ export default function GeradorCatalogo({ tituloPadrao, produtos, limitePdf = 60
 
             <div className="divide-y divide-gray-200">
                 {produtosFiltrados.map(produto => {
-                    const tamanhos = [...new Set(produto.variantes.map(v => v.tamanho?.trim()).filter(Boolean))]
+                    const tamanhos = ordenarTamanhos(
+                        [...new Set(produto.variantes.map(v => v.tamanho?.trim()).filter(Boolean))]
+                    )
                     const cores = [...new Set(produto.variantes.map(v => v.cor?.trim()).filter(Boolean))]
                     const marcado = selecionados.has(produto.id)
 

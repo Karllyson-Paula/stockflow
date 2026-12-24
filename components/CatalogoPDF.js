@@ -1,5 +1,6 @@
 import React from 'react'
 import { Document, Page, View, Text, Image, StyleSheet } from '@react-pdf/renderer'
+import { compararTamanhos, ordenarTamanhos } from '@/lib/tamanhos'
 
 // espaço simples no lugar de NBSP para evitar glifo ausente na fonte Helvetica padrão do PDF
 const reais = valor =>
@@ -26,7 +27,7 @@ function formatarPrecoProduto(variantes) {
         return { unico: reais(precosUnicos[0]), porTamanho: null }
     }
 
-    // preços diferentes entre variantes: agrupa tamanhos que têm o mesmo preço na mesma linha
+    // ordena tamanhos na sequência natural de vestuário e agrupa os que têm o mesmo preço
     const porTamanho = new Map()
     for (const v of variantes) {
         const chave = v.tamanho?.trim() || v.cor?.trim() || 'Padrão'
@@ -35,9 +36,10 @@ function formatarPrecoProduto(variantes) {
         porTamanho.get(chave).add(precoTexto)
     }
 
+    const chavesOrdenadas = [...porTamanho.keys()].sort(compararTamanhos)
     const porFaixaDePreco = new Map()
-    for (const [tamanho, valores] of porTamanho.entries()) {
-        const precoFinal = [...valores].join(' / ')
+    for (const tamanho of chavesOrdenadas) {
+        const precoFinal = [...porTamanho.get(tamanho)].join(' / ')
         if (!porFaixaDePreco.has(precoFinal)) porFaixaDePreco.set(precoFinal, [])
         porFaixaDePreco.get(precoFinal).push(tamanho)
     }
@@ -73,7 +75,7 @@ function emPares(lista) {
 const estilos = StyleSheet.create({
     pagina: {
         paddingTop: 32,
-        paddingBottom: 40,
+        paddingBottom: 42,
         paddingHorizontal: 32,
         fontFamily: 'Helvetica',
         backgroundColor: '#ffffff',
@@ -89,6 +91,11 @@ const estilos = StyleSheet.create({
         fontSize: 20,
         fontFamily: 'Helvetica-Bold',
         color: '#111827'
+    },
+    contatoCabecalho: {
+        fontSize: 9.5,
+        color: '#4b5563',
+        marginTop: 4
     },
     secao: {
         marginBottom: 14
@@ -183,19 +190,29 @@ const estilos = StyleSheet.create({
     precoTamanhoRotulo: {
         fontFamily: 'Helvetica-Bold'
     },
-    rodape: {
+    rodapeLinha: {
         position: 'absolute',
         bottom: 16,
         left: 32,
         right: 32,
-        textAlign: 'right',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    rodapeContato: {
+        fontSize: 8,
+        color: '#9ca3af'
+    },
+    rodapePaginas: {
         fontSize: 8,
         color: '#9ca3af'
     }
 })
 
 function CardProduto({ produto, mostrarPreco }) {
-    const tamanhos = [...new Set(produto.variantes.map(v => v.tamanho?.trim()).filter(Boolean))]
+    const tamanhos = ordenarTamanhos(
+        [...new Set(produto.variantes.map(v => v.tamanho?.trim()).filter(Boolean))]
+    )
     const cores = [...new Set(produto.variantes.map(v => v.cor?.trim()).filter(Boolean))]
     const textoDescricao = descricaoCurta(produto.descricao)
     const preco = mostrarPreco ? formatarPrecoProduto(produto.variantes) : null
@@ -256,14 +273,18 @@ function CardProduto({ produto, mostrarPreco }) {
     )
 }
 
-export default function CatalogoPDF({ titulo, produtos, mostrarPreco = true }) {
+export default function CatalogoPDF({ titulo, contato, produtos, mostrarPreco = true }) {
     const secoes = agruparPorCategoria(produtos)
+    const contatoLimpo = contato ? contato.replace(/\s+/g, ' ').trim() : ''
 
     return (
         <Document title={titulo}>
             <Page size="A4" style={estilos.pagina}>
                 <View style={estilos.cabecalho}>
                     <Text style={estilos.titulo}>{titulo}</Text>
+                    {contatoLimpo ? (
+                        <Text style={estilos.contatoCabecalho}>{contatoLimpo}</Text>
+                    ) : null}
                 </View>
 
                 {secoes.map(secao => {
@@ -301,13 +322,18 @@ export default function CatalogoPDF({ titulo, produtos, mostrarPreco = true }) {
                     )
                 })}
 
-                <Text
-                    style={estilos.rodape}
-                    render={({ pageNumber, totalPages }) =>
-                        totalPages > 1 ? `${pageNumber} / ${totalPages}` : ''
-                    }
-                    fixed
-                />
+                <View style={estilos.rodapeLinha} fixed>
+                    <Text
+                        style={estilos.rodapeContato}
+                        render={({ pageNumber }) => (pageNumber > 1 && contatoLimpo ? contatoLimpo : '')}
+                    />
+                    <Text
+                        style={estilos.rodapePaginas}
+                        render={({ pageNumber, totalPages }) =>
+                            totalPages > 1 ? `${pageNumber} / ${totalPages}` : ''
+                        }
+                    />
+                </View>
             </Page>
         </Document>
     )

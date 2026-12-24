@@ -64,7 +64,7 @@ export async function POST(request) {
         return NextResponse.json({ erro: 'Corpo da requisição inválido' }, { status: 400 })
     }
 
-    const { titulo, produtoIds, mostrarPreco } = corpo
+    const { titulo, contato, produtoIds, mostrarPreco } = corpo
 
     if (!Array.isArray(produtoIds) || produtoIds.length === 0) {
         return NextResponse.json({ erro: 'Selecione ao menos um produto' }, { status: 400 })
@@ -93,6 +93,10 @@ export async function POST(request) {
         return NextResponse.json({ erro: 'Título inválido' }, { status: 400 })
     }
 
+    if (contato !== undefined && typeof contato !== 'string') {
+        return NextResponse.json({ erro: 'Contato inválido' }, { status: 400 })
+    }
+
     const produtos = await buscarCatalogo(negocioId, idsUnicos)
     if (produtos.length === 0) {
         return NextResponse.json(
@@ -102,6 +106,15 @@ export async function POST(request) {
     }
 
     let tituloFinal = typeof titulo === 'string' ? titulo.trim().slice(0, 120) : ''
+    const contatoFinal = typeof contato === 'string' ? contato.trim().slice(0, 160) : ''
+
+    if (contato !== undefined) {
+        await prisma.negocio.update({
+            where: { id: negocioId },
+            data: { contatoCatalogo: contatoFinal || null }
+        })
+    }
+
     if (!tituloFinal) {
         const negocio = await prisma.negocio.findUnique({
             where: { id: negocioId },
@@ -123,6 +136,7 @@ export async function POST(request) {
     const buffer = await renderToBuffer(
         <CatalogoPDF
             titulo={tituloFinal}
+            contato={contatoFinal}
             produtos={produtosComFoto}
             mostrarPreco={exibirPreco}
         />

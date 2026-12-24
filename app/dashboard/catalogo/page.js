@@ -14,7 +14,7 @@ export default async function CatalogoPage() {
     const [negocio, produtos] = await Promise.all([
         prisma.negocio.findUnique({
             where: { id: session.user.negocioId },
-            select: { nome: true }
+            select: { nome: true, contatoCatalogo: true }
         }),
         buscarCatalogo(session.user.negocioId)
     ])
@@ -24,6 +24,7 @@ export default async function CatalogoPage() {
             <h1 className="text-xl font-medium text-gray-900 mb-4">Catálogo</h1>
             <GeradorCatalogo
                 tituloPadrao={negocio?.nome ?? 'Catálogo'}
+                contatoPadrao={negocio?.contatoCatalogo ?? ''}
                 produtos={produtos}
                 limitePdf={LIMITE_PRODUTOS_PDF}
             />
