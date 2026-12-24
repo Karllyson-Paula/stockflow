@@ -136,30 +136,39 @@ export default function NovoProduto() {
                                     onChange={e => atualizarVariante(index, 'tecido', e.target.value)}
                                     className="text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
                                 />
-                                <input
-                                    placeholder="Preço de custo"
-                                    value={variante.precoCusto}
-                                    onChange={e => atualizarVariante(index, 'precoCusto', e.target.value)}
-                                    className="text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
-                                />
-                                <input
-                                    placeholder="Preço de venda"
-                                    value={variante.precoVenda}
-                                    onChange={e => atualizarVariante(index, 'precoVenda', e.target.value)}
-                                    className="text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
-                                />
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-xs text-gray-500">Preço de custo</span>
+                                    <input
+                                        placeholder="0.00"
+                                        value={variante.precoCusto}
+                                        onChange={e => atualizarVariante(index, 'precoCusto', e.target.value)}
+                                        className="text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-xs text-gray-500">Preço de venda</span>
+                                    <input
+                                        placeholder="Opcional"
+                                        value={variante.precoVenda}
+                                        onChange={e => atualizarVariante(index, 'precoVenda', e.target.value)}
+                                        className="text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
+                                    />
+                                </label>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    placeholder="Quantidade"
-                                    value={variante.quantidade}
-                                    onChange={e => atualizarVariante(index, 'quantidade', e.target.value)}
-                                    className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
-                                />
+                            <div className="flex items-end gap-2">
+                                <label className="flex-1 flex flex-col gap-1">
+                                    <span className="text-xs text-gray-500">Quantidade</span>
+                                    <input
+                                        placeholder="0"
+                                        value={variante.quantidade}
+                                        onChange={e => atualizarVariante(index, 'quantidade', e.target.value)}
+                                        className="w-full text-sm px-3 py-2 border border-gray-200 rounded focus:outline-none focus:border-gray-400"
+                                    />
+                                </label>
                                 <button
                                     type="button"
                                     onClick={() => removerVariante(index)}
-                                    className="text-gray-300 hover:text-red-400 text-lg"
+                                    className="text-gray-300 hover:text-red-400 text-lg pb-1.5"
                                 >
                                     🗑️
                                 </button>

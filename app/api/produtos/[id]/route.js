@@ -19,7 +19,7 @@ export async function GET(request, { params }) {
     const produto = await buscarProduto(id, negocioId)
 
     if (!produto) {
-        return NextResponse.json({ erro: 'Produto não encontrado' }, { status: 404})
+        return NextResponse.json({ erro: 'Produto não encontrado' }, { status: 404 })
     }
 
     return NextResponse.json(produto)
@@ -33,7 +33,7 @@ export async function PUT(request, { params }) {
     const produto = await buscarProduto(id, negocioId)
 
     if (!produto) {
-        return NextResponse.json({ erro: 'produto não encontrado'}, { status: 404})
+        return NextResponse.json({ erro: 'Produto não encontrado' }, { status: 404 })
     }
 
     const dados = await request.json()
@@ -53,38 +53,75 @@ export async function PUT(request, { params }) {
         categoriaFinal = existente?.categoria ?? digitada
     }
 
-    const produtoAtualizado = await prisma.produto.update({
-        where: { id: produto.id },
-        data: {
-            ...(nome && { nome: nome.trim() }),
-            ...(categoriaFinal && { categoria: categoriaFinal }),
-            ...(marca && { marca }),
-            ...(descricao !== undefined && { descricao: descricao === null ? null : String(descricao) }),
-            ...(noCatalogo !== undefined && { noCatalogo: Boolean(noCatalogo) })
-        }
-    })
-
-    // atualiza cada variante individualmente (apenas as que são deste produto)
-    if (variantes) {
+    // valida as variantes antes de gravar para evitar valores NaN
+    const operacoesVariantes = []
+    if (Array.isArray(variantes)) {
         const idsDoProduto = new Set(produto.variantes.map(v => v.id))
 
         for (const v of variantes) {
-            if (!idsDoProduto.has(v.id)) continue
+            const precoCusto = parseFloat(String(v.precoCusto ?? '').replace(',', '.'))
+            const precoVenda =
+                v.precoVenda !== null && v.precoVenda !== undefined && String(v.precoVenda).trim() !== ''
+                    ? parseFloat(String(v.precoVenda).replace(',', '.'))
+                    : null
+            const quantidade = Number(v.quantidade)
 
-            await prisma.variante.update({
-                where: { id: v.id },
-                data: {
-                    tamanho: v.tamanho,
-                    cor: v.cor,
-                    genero: v.genero,
-                    tecido: v.tecido,
-                    precoCusto: parseFloat(v.precoCusto),
-                    precoVenda: v.precoVenda ? parseFloat(v.precoVenda) : null,
-                    quantidade: Number(v.quantidade)
-                }
-            })
+            if (Number.isNaN(precoCusto) || precoCusto < 0) {
+                return NextResponse.json({ erro: 'Preço de custo inválido em uma das variantes' }, { status: 400 })
+            }
+            if (precoVenda !== null && (Number.isNaN(precoVenda) || precoVenda < 0)) {
+                return NextResponse.json({ erro: 'Preço de venda inválido em uma das variantes' }, { status: 400 })
+            }
+            if (!Number.isInteger(quantidade) || quantidade < 0) {
+                return NextResponse.json({ erro: 'Quantidade inválida em uma das variantes' }, { status: 400 })
+            }
+
+            const dadosVariante = {
+                tamanho: v.tamanho ?? '',
+                cor: v.cor ?? '',
+                genero: v.genero ?? '',
+                tecido: v.tecido ?? '',
+                precoCusto,
+                precoVenda,
+                quantidade
+            }
+
+            if (v.id) {
+                if (!idsDoProduto.has(v.id)) continue
+                operacoesVariantes.push({ tipo: 'atualizar', id: v.id, data: dadosVariante })
+            } else {
+                operacoesVariantes.push({ tipo: 'criar', data: dadosVariante })
+            }
         }
     }
+
+    const produtoAtualizado = await prisma.$transaction(async (tx) => {
+        const atualizado = await tx.produto.update({
+            where: { id: produto.id },
+            data: {
+                ...(nome && { nome: nome.trim() }),
+                ...(categoriaFinal && { categoria: categoriaFinal }),
+                ...(marca !== undefined && { marca: marca ? String(marca).trim() : null }),
+                ...(descricao !== undefined && { descricao: descricao === null ? null : String(descricao) }),
+                ...(noCatalogo !== undefined && { noCatalogo: Boolean(noCatalogo) })
+            }
+        })
+
+        for (const op of operacoesVariantes) {
+            if (op.tipo === 'atualizar') {
+                await tx.variante.update({
+                    where: { id: op.id },
+                    data: op.data
+                })
+            } else {
+                await tx.variante.create({
+                    data: { ...op.data, produtoId: produto.id }
+                })
+            }
+        }
+
+        return atualizado
+    })
 
     return NextResponse.json(produtoAtualizado)
 }

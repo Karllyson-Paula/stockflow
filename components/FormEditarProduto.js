@@ -6,6 +6,16 @@ import CampoCategoria from './CampoCategoria'
 
 const LIMITE_FOTO_BYTES = 4 * 1024 * 1024 // 4 MB
 
+const VARIANTE_VAZIA = {
+    tamanho: '',
+    cor: '',
+    genero: '',
+    tecido: '',
+    precoCusto: '',
+    precoVenda: '',
+    quantidade: 0
+}
+
 export default function FormEditarProduto({ produto, categorias }) {
     const router = useRouter()
     const inputFotoRef = useRef(null)
@@ -19,12 +29,38 @@ export default function FormEditarProduto({ produto, categorias }) {
     const [enviandoFoto, setEnviandoFoto] = useState(false)
     const [erroFoto, setErroFoto] = useState(null)
     const [variantes, setVariantes] = useState(produto.variantes)
+    const [salvando, setSalvando] = useState(false)
     const [erro, setErro] = useState(null)
 
     const atualizarVariante = (index, campo, valor) => {
-        const novas = [...variantes]
-        novas[index][campo] = valor
-        setVariantes(novas)
+        setVariantes(atual =>
+            atual.map((v, i) => (i === index ? { ...v, [campo]: valor } : v))
+        )
+    }
+
+    const adicionarVariante = () => {
+        setVariantes(atual => [...atual, { ...VARIANTE_VAZIA }])
+    }
+
+    const removerVariante = async (index) => {
+        const alvo = variantes[index]
+        if (!alvo.id) {
+            setVariantes(atual => atual.filter((_, i) => i !== index))
+            return
+        }
+
+        const confirmado = confirm('Deseja apagar esta variante do produto?')
+        if (!confirmado) return
+
+        const res = await fetch(`/api/produtos/${produto.id}/variantes/${alvo.id}`, {
+            method: 'DELETE'
+        })
+        if (!res.ok) {
+            setErro('Erro ao apagar variante')
+            return
+        }
+
+        setVariantes(atual => atual.filter((_, i) => i !== index))
     }
 
     const handleEnviarFoto = async (e) => {
@@ -86,17 +122,29 @@ export default function FormEditarProduto({ produto, categorias }) {
     const handleAtualizar = async (e) => {
         e.preventDefault()
 
-        const res = await fetch(`/api/produtos/${produto.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nome, categoria, marca, descricao, noCatalogo, variantes })
-        })
+        if (!nome.trim() || !categoria.trim()) {
+            setErro('Informe o nome e a categoria do produto')
+            return
+        }
 
-        const dados = await res.json()
-        if (dados.id) {
-            router.push('/dashboard')
-        } else {
-            setErro('Produto não atualizado')
+        setErro(null)
+        setSalvando(true)
+
+        try {
+            const res = await fetch(`/api/produtos/${produto.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome, categoria, marca, descricao, noCatalogo, variantes })
+            })
+
+            const dados = await res.json().catch(() => ({}))
+            if (res.ok && dados.id) {
+                router.push('/dashboard')
+            } else {
+                setErro(dados.erro || 'Produto não atualizado')
+            }
+        } finally {
+            setSalvando(false)
         }
     }
 
@@ -161,31 +209,47 @@ export default function FormEditarProduto({ produto, categorias }) {
                     </div>
                 </div>
 
-                <input
-                    placeholder="Nome do produto"
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    className="border border-gray-300 rounded px-3 py-2"
-                />
-                <CampoCategoria
-                    valor={categoria}
-                    onChange={setCategoria}
-                    categoriasIniciais={categorias}
-                    className="border border-gray-300 rounded px-3 py-2"
-                />
-                <input
-                    placeholder="Marca"
-                    value={marca}
-                    onChange={(e) => setMarca(e.target.value)}
-                    className="border border-gray-300 rounded px-3 py-2"
-                />
-                <textarea
-                    placeholder="Descrição (opcional)"
-                    value={descricao}
-                    onChange={(e) => setDescricao(e.target.value)}
-                    rows={3}
-                    className="border border-gray-300 rounded px-3 py-2"
-                />
+                <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-500">Nome do produto</label>
+                    <input
+                        placeholder="Nome do produto"
+                        value={nome}
+                        onChange={(e) => setNome(e.target.value)}
+                        className="text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-gray-500"
+                    />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs text-gray-500">Categoria</label>
+                        <CampoCategoria
+                            valor={categoria}
+                            onChange={setCategoria}
+                            categoriasIniciais={categorias}
+                            className="text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-gray-500"
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs text-gray-500">Marca (opcional)</label>
+                        <input
+                            placeholder="Marca"
+                            value={marca}
+                            onChange={(e) => setMarca(e.target.value)}
+                            className="text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-gray-500"
+                        />
+                    </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-500">Descrição (opcional, aparece no catálogo)</label>
+                    <textarea
+                        placeholder="Descrição curta do produto"
+                        value={descricao}
+                        onChange={(e) => setDescricao(e.target.value)}
+                        rows={2}
+                        className="text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-gray-500"
+                    />
+                </div>
 
                 <label className="flex items-center gap-2 text-sm text-gray-700 py-1 cursor-pointer">
                     <input
@@ -197,59 +261,121 @@ export default function FormEditarProduto({ produto, categorias }) {
                     Mostrar no catálogo
                 </label>
 
-                {variantes.map((variante, index) => (
-                    <div key={variante.id ?? index} className="border border-gray-300 rounded px-3 py-2 flex flex-col gap-2">
-                        <input
-                            value={variante.tamanho ?? ''}
-                            placeholder="Tamanho"
-                            onChange={(e) => atualizarVariante(index, 'tamanho', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.cor ?? ''}
-                            placeholder="Cor"
-                            onChange={(e) => atualizarVariante(index, 'cor', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.genero ?? ''}
-                            placeholder="Gênero"
-                            onChange={(e) => atualizarVariante(index, 'genero', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.tecido ?? ''}
-                            placeholder="Tecido"
-                            onChange={(e) => atualizarVariante(index, 'tecido', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.precoCusto ?? ''}
-                            placeholder="Preço de custo"
-                            onChange={(e) => atualizarVariante(index, 'precoCusto', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.precoVenda ?? ''}
-                            placeholder="Preço de venda"
-                            onChange={(e) => atualizarVariante(index, 'precoVenda', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
-                        <input
-                            value={variante.quantidade ?? 0}
-                            placeholder="Quantidade"
-                            onChange={(e) => atualizarVariante(index, 'quantidade', e.target.value)}
-                            className="border border-gray-300 rounded px-3 py-2"
-                        />
+                <div className="mt-2">
+                    <h3 className="text-sm font-medium text-gray-700 mb-3">
+                        Variantes ({variantes.length})
+                    </h3>
+
+                    <div className="flex flex-col gap-3">
+                        {variantes.map((variante, index) => (
+                            <div
+                                key={variante.id ?? `nova-${index}`}
+                                className="border border-gray-200 rounded-lg p-3 flex flex-col gap-2.5"
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-medium text-gray-500">
+                                        {variante.id ? `Variante #${index + 1}` : 'Nova variante'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => removerVariante(index)}
+                                        aria-label="Apagar variante"
+                                        title="Apagar variante"
+                                        className="text-sm text-gray-400 hover:text-red-500 px-1.5 py-0.5 rounded hover:bg-red-50"
+                                    >
+                                        🗑️
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Tamanho</span>
+                                        <input
+                                            value={variante.tamanho ?? ''}
+                                            placeholder="Ex.: M, 42, GG"
+                                            onChange={(e) => atualizarVariante(index, 'tamanho', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Cor</span>
+                                        <input
+                                            value={variante.cor ?? ''}
+                                            placeholder="Ex.: Preto"
+                                            onChange={(e) => atualizarVariante(index, 'cor', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Gênero</span>
+                                        <input
+                                            value={variante.genero ?? ''}
+                                            placeholder="Ex.: Masc, Fem"
+                                            onChange={(e) => atualizarVariante(index, 'genero', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Tecido</span>
+                                        <input
+                                            value={variante.tecido ?? ''}
+                                            placeholder="Ex.: Algodão, Jeans"
+                                            onChange={(e) => atualizarVariante(index, 'tecido', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-2">
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Preço de custo</span>
+                                        <input
+                                            value={variante.precoCusto ?? ''}
+                                            placeholder="0.00"
+                                            onChange={(e) => atualizarVariante(index, 'precoCusto', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Preço de venda</span>
+                                        <input
+                                            value={variante.precoVenda ?? ''}
+                                            placeholder="Opcional"
+                                            onChange={(e) => atualizarVariante(index, 'precoVenda', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1">
+                                        <span className="text-xs text-gray-500">Quantidade</span>
+                                        <input
+                                            value={variante.quantidade ?? 0}
+                                            placeholder="0"
+                                            onChange={(e) => atualizarVariante(index, 'quantidade', e.target.value)}
+                                            className="text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:border-gray-500"
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                ))}
+
+                    <button
+                        type="button"
+                        onClick={adicionarVariante}
+                        className="mt-3 text-sm text-gray-500 border border-dashed border-gray-300 rounded-lg px-3 py-2 w-full hover:border-gray-500 hover:text-gray-800"
+                    >
+                        + Adicionar variante
+                    </button>
+                </div>
+
                 {erro && <p className="text-sm text-red-500">{erro}</p>}
+
                 <button
                     type="submit"
-                    disabled={enviandoFoto}
-                    className="text-sm bg-gray-900 text-white py-2.5 rounded-lg hover:bg-gray-700 disabled:opacity-50"
+                    disabled={enviandoFoto || salvando}
+                    className="text-sm bg-gray-900 text-white py-2.5 rounded-lg hover:bg-gray-700 disabled:opacity-50 mt-2"
                 >
-                    Salvar
+                    {salvando ? 'Salvando...' : 'Salvar alterações'}
                 </button>
             </form>
         </div>
