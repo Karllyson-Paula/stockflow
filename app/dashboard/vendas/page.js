@@ -1,69 +1,44 @@
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
-import prisma from '@/lib/prisma'
 import Link from 'next/link'
 import CartaoVenda from '@/components/CartaoVenda'
-
-const FUSO = 'America/Sao_Paulo'
-
-// lista (e não objeto) para manter a ordem: chaves numéricas iriam para o início
-const PERIODOS = [
-    ['hoje', 'Hoje'],
-    ['7', '7 dias'],
-    ['mes', 'Este mês'],
-    ['30', '30 dias']
-]
-
-const ROTULOS_PAGAMENTO = {
-    pix: 'Pix',
-    cartao: 'Cartão',
-    dinheiro: 'Dinheiro',
-    outros: 'Não informado'
-}
-
-// data (ano, mês, dia) de agora no horário de Brasília
-function hojeEmBrasilia() {
-    const partes = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' })
-        .format(new Date())
-        .split('-')
-        .map(Number)
-    return { ano: partes[0], mes: partes[1], dia: partes[2] }
-}
-
-// meia-noite de Brasília em UTC (Brasília é UTC-3, sem horário de verão desde 2019)
-function meiaNoite(ano, mes, dia) {
-    return new Date(Date.UTC(ano, mes - 1, dia, 3))
-}
-
-function inicioDoPeriodo(periodo) {
-    const { ano, mes, dia } = hojeEmBrasilia()
-    if (periodo === 'hoje') return meiaNoite(ano, mes, dia)
-    if (periodo === 'mes') return meiaNoite(ano, mes, 1)
-    if (periodo === '30') return meiaNoite(ano, mes, dia - 29)
-    return meiaNoite(ano, mes, dia - 6)
-}
-
-function rotuloDoDia(data) {
-    const chave = d => new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, dateStyle: 'short' }).format(d)
-    const agora = new Date()
-    const ontem = new Date(agora.getTime() - 24 * 60 * 60 * 1000)
-
-    const diaMes = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit' }).format(data)
-    if (chave(data) === chave(agora)) return `Hoje, ${diaMes}`
-    if (chave(data) === chave(ontem)) return `Ontem, ${diaMes}`
-
-    const semana = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'long' }).format(data)
-    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${diaMes}`
-}
+import {
+    PERIODOS_RAPIDOS,
+    buscarRelatorioVendas
+} from '@/lib/relatorioVendas'
+import {
+    BotoesExportarRelatorio,
+    FiltroPeriodoPersonalizado
+} from '@/components/ControlesRelatorioVendas'
 
 const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-function hrefVendas(aba, periodo) {
+function hrefVendas(aba, infoPeriodo, periodoRapido) {
     const params = new URLSearchParams()
     if (aba === 'relatorios') params.set('aba', 'relatorios')
-    params.set('periodo', periodo)
+
+    if (periodoRapido) {
+        params.set('periodo', periodoRapido)
+    } else if (infoPeriodo.personalizado) {
+        params.set('de', infoPeriodo.deIso)
+        params.set('ate', infoPeriodo.ateIso)
+    } else {
+        params.set('periodo', infoPeriodo.chave)
+    }
+
     return `/dashboard/vendas?${params.toString()}`
+}
+
+function queryPeriodo(infoPeriodo) {
+    const params = new URLSearchParams()
+    if (infoPeriodo.personalizado) {
+        params.set('de', infoPeriodo.deIso)
+        params.set('ate', infoPeriodo.ateIso)
+    } else {
+        params.set('periodo', infoPeriodo.chave)
+    }
+    return params.toString()
 }
 
 export default async function Vendas({ searchParams }) {
@@ -72,117 +47,23 @@ export default async function Vendas({ searchParams }) {
 
     const params = await searchParams
     const aba = params?.aba === 'relatorios' ? 'relatorios' : 'historico'
-    const periodo = PERIODOS.some(([chave]) => chave === params?.periodo) ? params.periodo : '7'
 
-    const vendas = await prisma.venda.findMany({
-        where: {
-            negocioId: session.user.negocioId,
-            criadoEm: { gte: inicioDoPeriodo(periodo) }
-        },
-        include: {
-            itens: {
-                include: {
-                    variante: {
-                        select: {
-                            precoCusto: true,
-                            produto: { select: { nome: true, categoria: true } }
-                        }
-                    }
-                }
-            }
-        },
-        orderBy: { criadoEm: 'desc' }
-    })
-
-    const totalVendido = vendas.reduce((acc, v) => acc + v.total, 0)
-    const pecas = vendas.reduce((acc, v) => acc + v.itens.reduce((a, i) => a + i.quantidade, 0), 0)
-
-    // agrupa por dia, mantendo a ordem (mais recente primeiro)
-    const dias = []
-    for (const venda of vendas) {
-        const rotulo = rotuloDoDia(venda.criadoEm)
-        if (dias.at(-1)?.rotulo !== rotulo) dias.push({ rotulo, totalDia: 0, pecasDia: 0, vendas: [] })
-        const pecasVenda = venda.itens.reduce((a, i) => a + i.quantidade, 0)
-        dias.at(-1).totalDia += venda.total
-        dias.at(-1).pecasDia += pecasVenda
-        dias.at(-1).vendas.push({
-            id: venda.id,
-            hora: new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(venda.criadoEm),
-            total: reais(venda.total),
-            formaPagamento: venda.formaPagamento ? ROTULOS_PAGAMENTO[venda.formaPagamento] ?? venda.formaPagamento : null,
-            itens: venda.itens.map(i => `${i.quantidade}× ${i.descricao}`)
-        })
-    }
-
-    // métricas da sub-aba de Relatórios
-    let custoTotal = 0
-    const mapaPagamentos = new Map([
-        ['pix', { chave: 'pix', rotulo: 'Pix', vendas: 0, total: 0 }],
-        ['cartao', { chave: 'cartao', rotulo: 'Cartão', vendas: 0, total: 0 }],
-        ['dinheiro', { chave: 'dinheiro', rotulo: 'Dinheiro', vendas: 0, total: 0 }]
-    ])
-    const mapaItens = new Map()
-    const mapaCategorias = new Map()
-
-    for (const venda of vendas) {
-        const chavePag = venda.formaPagamento && ROTULOS_PAGAMENTO[venda.formaPagamento]
-            ? venda.formaPagamento
-            : 'outros'
-
-        if (!mapaPagamentos.has(chavePag)) {
-            mapaPagamentos.set(chavePag, {
-                chave: chavePag,
-                rotulo: ROTULOS_PAGAMENTO[chavePag] ?? chavePag,
-                vendas: 0,
-                total: 0
-            })
-        }
-        const regPag = mapaPagamentos.get(chavePag)
-        regPag.vendas += 1
-        regPag.total += venda.total
-
-        for (const item of venda.itens) {
-            const custoUnit = item.custoUnitario ?? item.variante?.precoCusto ?? 0
-            const receitaItem = item.quantidade * item.precoUnitario
-            const custoItem = item.quantidade * custoUnit
-            custoTotal += custoItem
-
-            const regItem = mapaItens.get(item.descricao) ?? {
-                descricao: item.descricao,
-                quantidade: 0,
-                receita: 0,
-                lucro: 0
-            }
-            regItem.quantidade += item.quantidade
-            regItem.receita += receitaItem
-            regItem.lucro += receitaItem - custoItem
-            mapaItens.set(item.descricao, regItem)
-
-            const nomeCat = item.variante?.produto?.categoria?.trim() || 'Outros'
-            const chaveCat = nomeCat.toLowerCase()
-            const regCat = mapaCategorias.get(chaveCat) ?? {
-                categoria: nomeCat,
-                pecas: 0,
-                receita: 0
-            }
-            regCat.pecas += item.quantidade
-            regCat.receita += receitaItem
-            mapaCategorias.set(chaveCat, regCat)
-        }
-    }
-
-    const lucroBruto = totalVendido - custoTotal
-    const margemPct = totalVendido > 0 ? Math.round((lucroBruto / totalVendido) * 100) : 0
-    const ticketMedio = vendas.length > 0 ? totalVendido / vendas.length : 0
-
-    const listaPagamentos = [...mapaPagamentos.values()].filter(
-        p => p.chave !== 'outros' || p.vendas > 0
-    )
-    const topItens = [...mapaItens.values()]
-        .sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita)
-        .slice(0, 10)
-    const listaCategorias = [...mapaCategorias.values()].sort((a, b) => b.receita - a.receita)
-    const maiorDia = dias.reduce((max, d) => Math.max(max, d.totalDia), 0)
+    const relatorio = await buscarRelatorioVendas(session.user.negocioId, params)
+    const {
+        periodo,
+        totalVendas,
+        totalPecas,
+        totalVendido,
+        custoTotal,
+        lucroBruto,
+        margemPct,
+        ticketMedio,
+        dias,
+        maiorDia,
+        listaPagamentos,
+        topItens,
+        listaCategorias
+    } = relatorio
 
     return (
         <div className="max-w-2xl mx-auto px-4 py-6">
@@ -214,12 +95,12 @@ export default async function Vendas({ searchParams }) {
             </div>
 
             <div className="flex flex-wrap gap-2 mb-5">
-                {PERIODOS.map(([chave, rotulo]) => (
+                {PERIODOS_RAPIDOS.map(([chave, rotulo]) => (
                     <Link
                         key={chave}
-                        href={hrefVendas(aba, chave)}
+                        href={hrefVendas(aba, periodo, chave)}
                         className={`text-sm px-3.5 py-1.5 rounded-lg border ${
-                            periodo === chave
+                            !periodo.personalizado && periodo.chave === chave
                                 ? 'bg-gray-900 text-white border-gray-900'
                                 : 'border-gray-300 text-gray-700 hover:bg-gray-100'
                         }`}
@@ -227,6 +108,13 @@ export default async function Vendas({ searchParams }) {
                         {rotulo}
                     </Link>
                 ))}
+                <FiltroPeriodoPersonalizado
+                    key={`${aba}:${periodo.personalizado}:${periodo.deIso}:${periodo.ateIso}`}
+                    aba={aba}
+                    ativo={periodo.personalizado}
+                    deInicial={periodo.deIso}
+                    ateInicial={periodo.ateIso}
+                />
             </div>
 
             {aba === 'historico' ? (
@@ -238,11 +126,11 @@ export default async function Vendas({ searchParams }) {
                         </div>
                         <div className="bg-gray-50 rounded-xl p-3">
                             <p className="text-sm text-gray-500">Vendas</p>
-                            <p className="text-xl font-medium text-gray-900">{vendas.length}</p>
+                            <p className="text-xl font-medium text-gray-900">{totalVendas}</p>
                         </div>
                         <div className="bg-gray-50 rounded-xl p-3">
                             <p className="text-sm text-gray-500">Peças</p>
-                            <p className="text-xl font-medium text-gray-900">{pecas}</p>
+                            <p className="text-xl font-medium text-gray-900">{totalPecas}</p>
                         </div>
                     </div>
 
@@ -254,7 +142,10 @@ export default async function Vendas({ searchParams }) {
                                 <h2 className="text-sm font-medium text-gray-500 mb-2">{dia.rotulo}</h2>
                                 <div className="flex flex-col gap-2">
                                     {dia.vendas.map(venda => (
-                                        <CartaoVenda key={venda.id} venda={venda} />
+                                        <CartaoVenda
+                                            key={venda.id}
+                                            venda={{ ...venda, total: reais(venda.totalNumero) }}
+                                        />
                                     ))}
                                 </div>
                             </section>
@@ -262,13 +153,19 @@ export default async function Vendas({ searchParams }) {
                     )}
                 </>
             ) : (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-5">
+                    <BotoesExportarRelatorio
+                        queryExportacao={queryPeriodo(periodo)}
+                        rotuloPeriodo={periodo.rotuloPeriodo}
+                        temVendas={totalVendas > 0}
+                    />
+
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="bg-gray-50 rounded-xl p-3">
                             <p className="text-xs text-gray-500">Faturamento</p>
                             <p className="text-lg font-medium text-gray-900 mt-0.5">{reais(totalVendido)}</p>
                             <p className="text-xs text-gray-400 mt-0.5">
-                                {vendas.length} {vendas.length === 1 ? 'venda' : 'vendas'} · {pecas} {pecas === 1 ? 'peça' : 'peças'}
+                                {totalVendas} {totalVendas === 1 ? 'venda' : 'vendas'} · {totalPecas} {totalPecas === 1 ? 'peça' : 'peças'}
                             </p>
                         </div>
                         <div className="bg-gray-50 rounded-xl p-3">
@@ -290,9 +187,9 @@ export default async function Vendas({ searchParams }) {
                         </div>
                     </div>
 
-                    {vendas.length === 0 ? (
+                    {totalVendas === 0 ? (
                         <p className="text-base text-gray-500">
-                            Nenhuma venda registrada neste período para gerar gráficos e rankings.
+                            Nenhuma venda registrada neste período para gerar gráficos, rankings ou exportação.
                         </p>
                     ) : (
                         <>
