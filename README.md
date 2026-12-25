@@ -37,7 +37,7 @@ Em desenvolvimento ativo.
 - [x] Gerador e exportador de catálogo em PDF (filtro por categoria, ordenação automática de tamanhos, contato da loja e preços agrupados)
 - [x] Carrinho de saída — busca rápida, filtro de estoque disponível, forma de pagamento e total em R$ em tempo real
 - [x] Baixa de estoque automática ao confirmar venda e ajuste rápido (`-` / `+`) na listagem
-- [x] Histórico e sub-aba de Relatórios em Vendas (faturamento, custo, lucro bruto, ticket médio, formas de pagamento, top itens e categorias)
+- [x] Histórico e sub-aba de Relatórios em Vendas (filtro rápido ou período personalizado `De/Até`, faturamento, custo, lucro bruto, ticket médio, formas de pagamento, top itens, categorias e exportação em PDF + CSV)
 - [x] Login para app mobile com token JWT (`/api/mobile/login`)
 - [x] Alerta colapsável de estoque baixo configurável, separando esgotados de estoque baixo
 - [x] Interface minimalista responsiva com Tailwind CSS
@@ -87,7 +87,7 @@ O site autentica por sessão (cookie do NextAuth). O app mobile autentica por to
 
 Respostas de erro: `400` (faltou e-mail ou senha) e `401` (credenciais inválidas).
 
-**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/produtos/exportar`, `/api/produtos/importar`, `/api/produtos/unificar`, `/api/negocio`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`) e enxergam só os dados do negócio do usuário.
+**Demais requisições:** envie `Authorization: Bearer <token>`. Todas as rotas protegidas aceitam o token (`/api/produtos`, `/api/produtos/[id]`, `/api/produtos/[id]/foto`, `/api/produtos/[id]/variantes/[varianteId]`, `/api/produtos/exportar`, `/api/produtos/importar`, `/api/produtos/unificar`, `/api/negocio`, `/api/catalogo/pdf`, `/api/vendas`, `/api/vendas/[id]`, `/api/vendas/exportar`) e enxergam só os dados do negócio do usuário.
 
 O token vale 30 dias e é assinado com o `NEXTAUTH_SECRET`. Sem token, com token inválido, expirado ou de um usuário apagado, a resposta é `401`: o app deve voltar para a tela de login.
 
@@ -119,11 +119,13 @@ components/
   ListaProdutos.js    ← listagem colapsável com busca, filtro e deleção
   Navbar.js           ← navegação com logout
   Providers.js        ← SessionProvider
+  RelatorioVendasPDF.js ← layout A4 do relatório executivo de vendas em PDF
 lib/
   prisma.js           ← cliente do banco
   auth.js             ← configuração NextAuth e token mobile
   catalogo.js         ← consulta pública de produtos do catálogo
   planilha.js         ← geração, modelo e leitura/validação de CSV
+  relatorioVendas.js  ← cálculo financeiro, filtro de período e CSV de vendas
   tamanhos.js         ← ordenação natural de tamanhos de vestuário
 prisma/
   schema.prisma       ← modelos do banco
